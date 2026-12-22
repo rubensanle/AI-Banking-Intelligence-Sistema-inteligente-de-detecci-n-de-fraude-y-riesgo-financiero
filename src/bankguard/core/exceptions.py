@@ -1,0 +1,13 @@
+"""Exception hierarchy of the platform.
+
+Expected failures derive from ``BankGuardError`` so that entry points can report
+them cleanly, while genuine bugs keep their traceback.
+"""
+
+
+class BankGuardError(Exception):
+    """Base class for every expected failure raised by the platform."""
+
+
+class ConfigurationError(BankGuardError):
+    """The configuration is missing, malformed or inconsistent."""

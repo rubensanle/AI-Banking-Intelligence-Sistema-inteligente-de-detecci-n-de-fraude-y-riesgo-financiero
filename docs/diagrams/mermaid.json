@@ -1,0 +1,14 @@
+{
+  "theme": "base",
+  "themeVariables": {
+    "useGradient": false,
+    "primaryColor": "#ffffff",
+    "primaryBorderColor": "#1f4e79",
+    "primaryTextColor": "#1b2733",
+    "lineColor": "#5b6673",
+    "edgeLabelBackground": "#ffffff",
+    "fontFamily": "Arial, sans-serif",
+    "fontSize": "15px"
+  },
+  "flowchart": { "nodeSpacing": 45, "rankSpacing": 26, "wrappingWidth": 340, "padding": 10 }
+}

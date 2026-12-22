@@ -1,0 +1,6 @@
+flowchart LR
+    MD["Markdown +<br/>plantilla"] --> PANDOC["Pandoc"] --> TYPST["Typst"]
+    MMD["Diagramas<br/>Mermaid"] --> PNG["PNG"] --> TYPST
+    TYPST --> CHECK["Verificación:<br/>se abre y está<br/>completo"]
+    CHECK -->|"sí"| PDF["PDF nuevo"]
+    CHECK -->|"no"| ERR["Error; se conserva<br/>el PDF anterior"]

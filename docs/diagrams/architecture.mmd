@@ -1,0 +1,25 @@
+flowchart TB
+    CSV["<b>CSV de Kaggle</b><br/>originales inmutables"]
+    PARQUET["<b>Parquet validado</b><br/>fuente de verdad"]
+    FEAT["<b>DuckDB: EDA y features</b><br/>solo información anterior a la operación"]
+    SCORE["<b>Modelo</b><br/>entrenamiento, MLflow, umbral y SHAP"]
+    PG["<b>PostgreSQL + dbt</b><br/>staging, intermediate, marts"]
+    BI["<b>Power BI</b><br/>visión de negocio"]
+    SVC["<b>Servicios de aplicación</b><br/>casos de uso compartidos"]
+    LLM["<b>Asistente LLM</b><br/>herramientas autorizadas"]
+    API["<b>FastAPI + Streamlit</b><br/>uso por el analista"]
+    CSV -->|"ingesta y validación"| PARQUET
+    PARQUET --> FEAT --> SCORE
+    PARQUET -->|"columnas de negocio"| PG
+    SCORE -->|"predicciones"| PG
+    SCORE --> SVC
+    PG --> BI
+    PG -->|"consultas controladas"| SVC
+    SVC --> LLM --> API
+    SVC --> API
+    classDef data fill:#e3f1ec,stroke:#2f7d62
+    classDef ml fill:#fdf0e0,stroke:#b3701d
+    classDef serve fill:#e6eef7,stroke:#1f4e79
+    class CSV,PARQUET,PG data
+    class FEAT,SCORE ml
+    class BI,SVC,LLM,API serve

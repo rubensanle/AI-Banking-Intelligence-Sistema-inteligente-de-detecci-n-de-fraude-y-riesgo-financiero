@@ -1,0 +1,12 @@
+# Versioned, non-secret configuration shared by every environment.
+# Secrets belong in environment variables or .env, never here.
+environment: local
+log_level: INFO
+log_format: console
+
+# Single seed for every stochastic step, so experiments can be reproduced.
+random_seed: 42
+
+# Relative paths are resolved against the project root.
+data_dir: data
+artifacts_dir: artifacts

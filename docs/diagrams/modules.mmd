@@ -1,0 +1,16 @@
+flowchart TB
+    APP["app (Streamlit)"] -.->|"HTTP"| API["api"]
+    API --> ASSIST["assistant"]
+    API --> SERV["services"]
+    ASSIST --> SERV
+    SERV --> EXPLAIN["explain"]
+    SERV --> MODELS["models"]
+    SERV --> DATA["data"]
+    MON["monitoring"] --> MODELS
+    MON --> DATA
+    EXPLAIN --> MODELS
+    MODELS --> FEATURES["features"]
+    FEATURES --> DATA
+    DATA --> CORE["core: config, logging, errores"]
+    classDef done fill:#dbe7f3,stroke:#1f4e79,stroke-width:3px
+    class CORE done

@@ -1,0 +1,149 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "bankguard-ai"
+version = "0.1.0"
+description = "End-to-end banking fraud intelligence and analytics platform (educational simulation on public datasets)."
+readme = "README.md"
+# Single supported minor version: it is the one the lock file is validated on.
+requires-python = ">=3.12,<3.13"
+# Runtime core only. Everything else lives in the dependency group of the phase that needs it.
+dependencies = [
+    "pydantic>=2.14",
+    "pydantic-settings>=2.16",
+    "pyyaml>=6.0.2",
+]
+
+[project.scripts]
+bankguard = "bankguard.cli:main"
+
+[dependency-groups]
+# Installed by default (see [tool.uv]).
+dev = [
+    "mypy>=2.5",
+    "pre-commit>=4.0",
+    "pre-commit-hooks>=5.0",
+    "pytest>=9.2",
+    "pytest-cov>=6.0",
+    "ruff>=0.17",
+    "types-pyyaml>=6.0",
+]
+docs = [
+    "pypandoc-binary>=1.17",
+    "pypdf>=7.4",
+    "typst>=0.15",
+]
+# Phase 1-3: acquisition, quality, storage and features.
+data = [
+    "duckdb>=2.0",
+    "kaggle>=2.2",
+    "numpy>=2.5",
+    "pandas>=3.1",
+    "pandera[pandas]>=0.37",
+    "psycopg[binary]>=3.3",
+    "pyarrow>=26.0",
+    "sqlalchemy>=2.1",
+]
+notebooks = [
+    "jupyterlab>=4.4",
+    "matplotlib>=3.10",
+    "plotly>=5.24,<6",
+]
+warehouse = [
+    "dbt-core>=1.12",
+    "dbt-postgres>=1.11",
+]
+# Phase 4-6: modelling, tracking and explainability.
+ml = [
+    "lightgbm>=4.7",
+    "mlflow>=3.19",
+    "optuna>=5.1",
+    "scikit-learn>=1.10",
+    "xgboost>=3.5",
+]
+xai = [
+    "fairlearn>=0.16",
+    "shap>=0.54",
+]
+# Phase 8-9: serving and monitoring.
+api = [
+    "fastapi>=0.168",
+    "uvicorn>=0.34",
+]
+app = [
+    "plotly>=5.24,<6",
+    "streamlit>=1.69",
+]
+monitoring = [
+    "evidently>=0.7.23", # Requires plotly<6, hence the cap in the other groups.
+]
+
+[tool.uv]
+default-groups = ["dev", "docs"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bankguard"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F",  # pycodestyle, pyflakes
+    "I",            # import order
+    "N",            # naming
+    "D",            # docstrings
+    "UP",           # modern syntax
+    "B", "C4", "SIM", "RET", "PIE", # bug-prone or redundant constructs
+    "ANN",          # annotations
+    "S",            # security
+    "T20",          # no print() outside the allowed entry points
+    "PTH",          # pathlib over os.path
+    "G", "LOG",     # logging usage
+    "DTZ",          # timezone-aware datetimes
+    "RUF",
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "D103"]
+"src/bankguard/cli.py" = ["T201"]
+"scripts/**" = ["T201"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src", "tests", "scripts"]
+mypy_path = ["src", "scripts"]
+explicit_package_bases = true
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["pypandoc"] # Ships neither type hints nor stubs.
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+minversion = "9.0"
+testpaths = ["tests"]
+pythonpath = ["scripts"]
+addopts = ["-ra", "--strict-markers", "--strict-config", "--import-mode=importlib"]
+xfail_strict = true
+filterwarnings = ["error"]
+markers = [
+    "integration: needs an external service or a real toolchain (database, PDF engine).",
+    "data: needs the downloaded datasets, so it never runs in CI.",
+]
+
+[tool.coverage.run]
+source = ["bankguard"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 90
