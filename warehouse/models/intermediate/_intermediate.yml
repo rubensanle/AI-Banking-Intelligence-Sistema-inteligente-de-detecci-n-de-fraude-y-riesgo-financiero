@@ -1,0 +1,49 @@
+version: 2
+
+models:
+  - name: int_transactions
+    description: 'Operaciones con dispositivo, tiempo relativo y cliente aproximado.'
+  - name: int_transaction_rules
+    description: 'Cuatro reglas de alerta transparentes, que solo usan el presente y el pasado.'
+
+unit_tests:
+  - name: velocity_only_counts_the_previous_hour_of_the_same_entity
+    model: int_transaction_rules
+    given:
+      - input: ref('int_transactions')
+        rows:
+          - {transaction_id: 1, entity_key: a, event_second: 1000, amount: 10, address_code: 1}
+          - {transaction_id: 2, entity_key: a, event_second: 2000, amount: 10, address_code: 1}
+          - {transaction_id: 3, entity_key: a, event_second: 2000, amount: 10, address_code: 1} # Same second.
+          - {transaction_id: 4, entity_key: b, event_second: 2100, amount: 10, address_code: 1} # Another one.
+          - {transaction_id: 5, entity_key: a, event_second: 4600, amount: 10, address_code: 1} # Exactly 1 h.
+          - {transaction_id: 6, entity_key: a, event_second: 5601, amount: 10, address_code: 1} # 1 h and 1 s.
+          - {transaction_id: 7, entity_key: null, event_second: 1000, amount: 10, address_code: 1}
+          - {transaction_id: 8, entity_key: null, event_second: 1001, amount: 10, address_code: 1}
+          - {transaction_id: 9, entity_key: null, event_second: 1002, amount: 10, address_code: 1}
+    expect:
+      rows:
+        - {transaction_id: 1, rule_velocity: false}
+        - {transaction_id: 2, rule_velocity: false}
+        - {transaction_id: 3, rule_velocity: false}
+        - {transaction_id: 4, rule_velocity: false}
+        - {transaction_id: 5, rule_velocity: true}
+        - {transaction_id: 6, rule_velocity: false}
+        - {transaction_id: 7, rule_velocity: false}
+        - {transaction_id: 8, rule_velocity: false}
+        - {transaction_id: 9, rule_velocity: false}
+  - name: other_rules_respect_their_thresholds
+    model: int_transaction_rules
+    given:
+      - input: ref('int_transactions')
+        rows:
+          - {transaction_id: 1, amount: 500, days_since_first: 9, address_code: 1}
+          - {transaction_id: 2, amount: 499.999, days_since_first: 0, address_code: 1}
+          - {transaction_id: 3, amount: 199, days_since_first: 0, address_code: null}
+          - {transaction_id: 4, amount: 300, days_since_first: null, address_code: 1}
+    expect:
+      rows:
+        - {transaction_id: 1, rule_high_amount: true, rule_new_client: false, rule_missing_address: false}
+        - {transaction_id: 2, rule_high_amount: false, rule_new_client: true, rule_missing_address: false}
+        - {transaction_id: 3, rule_high_amount: false, rule_new_client: false, rule_missing_address: true}
+        - {transaction_id: 4, rule_high_amount: false, rule_new_client: false, rule_missing_address: false}

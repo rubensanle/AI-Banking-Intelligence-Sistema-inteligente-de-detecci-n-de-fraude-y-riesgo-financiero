@@ -1,0 +1,10 @@
+version: 2
+
+sources:
+  - name: raw
+    description: 'Columnas de negocio tal como llegan del Parquet validado.'
+    tables:
+      - name: transactions
+        description: 'Una fila por operación, de train y test.'
+      - name: identities
+        description: 'Datos del dispositivo, disponibles en parte de las operaciones.'

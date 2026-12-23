@@ -15,3 +15,7 @@ class ConfigurationError(BankGuardError):
 
 class DataError(BankGuardError):
     """A dataset is missing, unreadable or breaks its contract."""
+
+
+class WarehouseError(BankGuardError):
+    """PostgreSQL is unreachable, or a load or transformation failed."""

@@ -1,0 +1,43 @@
+name: bankguard
+
+services:
+  postgres:
+    build: docker/postgres
+    image: bankguard-postgres:18.7
+    environment:
+      POSTGRES_PASSWORD: ${BANKGUARD_DATABASE__ADMIN_PASSWORD:?Run first - uv run bankguard init-env}
+      ETL_PASSWORD: ${BANKGUARD_DATABASE__PASSWORD:?Run first - uv run bankguard init-env}
+      READER_PASSWORD: ${BANKGUARD_DATABASE__READER_PASSWORD:?Run first - uv run bankguard init-env}
+      # Text is sorted by code point: the same order on every operating system.
+      POSTGRES_INITDB_ARGS: --locale-provider=builtin --locale=C.UTF-8 --auth-host=scram-sha-256
+    # Sized for a Docker virtual machine with 2 GB of memory.
+    command: >
+      postgres
+      -c shared_buffers=256MB
+      -c effective_cache_size=768MB
+      -c work_mem=32MB
+      -c maintenance_work_mem=128MB
+      -c max_wal_size=2GB
+      -c max_connections=40
+      -c random_page_cost=1.1
+    shm_size: 256m
+    mem_limit: 1200m
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      # Only this computer can connect.
+      - 127.0.0.1:${BANKGUARD_DATABASE__PORT:-5433}:5432
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      # Over TCP: the temporary server that runs the init scripts only listens on a socket.
+      test: [CMD, pg_isready, --host=127.0.0.1, --username=postgres, --dbname=bankguard_test]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+      start_interval: 1s
+    stop_grace_period: 60s
+
+volumes:
+  postgres-data:

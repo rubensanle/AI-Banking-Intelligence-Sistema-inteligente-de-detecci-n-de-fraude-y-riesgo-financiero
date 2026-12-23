@@ -14,7 +14,8 @@ reproducirse en otro equipo.
 - Solo Python 3.12. Es la versión mínima que exigen las versiones actuales de scikit-learn, SHAP,
   XGBoost, SciPy y Fairlearn.
 - Un grupo por ámbito (`data`, `ml`, `api`...). Por defecto se instalan los que necesita el código
-  existente: `dev` y `docs` desde la FASE 0, y `data` y `notebooks` desde la FASE 1.
+  existente: `dev` y `docs` desde la FASE 0, `data` y `notebooks` desde la FASE 1, y `warehouse`
+  desde la FASE 2.
 
 ## Alternativas
 

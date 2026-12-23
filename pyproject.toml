@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "bankguard-ai"
-version = "0.2.0"
+version = "0.3.0"
 description = "End-to-end banking fraud intelligence and analytics platform (educational simulation on public datasets)."
 readme = "README.md"
 # Single supported minor version: it is the one the lock file is validated on.
@@ -49,11 +49,11 @@ notebooks = [
     "matplotlib>=3.10",
     "plotly>=5.24,<6",
 ]
+# Phase 2: PostgreSQL and dbt.
 warehouse = [
     "dbt-core>=1.12",
     "dbt-postgres>=1.11",
     "psycopg[binary]>=3.3",
-    "sqlalchemy>=2.1",
 ]
 # Phase 4-6: modelling, tracking and explainability.
 ml = [
@@ -82,7 +82,7 @@ monitoring = [
 
 [tool.uv]
 # Grows with the phases: everything the current code and its tests need.
-default-groups = ["dev", "docs", "data", "notebooks"]
+default-groups = ["dev", "docs", "data", "notebooks", "warehouse"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/bankguard"]
@@ -120,6 +120,7 @@ convention = "google"
 # SQL is composed only from catalog names and quoted paths, never from user input.
 "src/bankguard/data/**" = ["S608"]
 "src/bankguard/eda/**" = ["S608"]
+"src/bankguard/warehouse/**" = ["S608"]
 
 [tool.mypy]
 python_version = "3.12"

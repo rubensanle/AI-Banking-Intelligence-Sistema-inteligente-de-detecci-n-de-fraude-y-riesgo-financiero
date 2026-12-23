@@ -1,0 +1,296 @@
+version: 2
+
+models:
+  - name: dim_day
+    description: 'Calendario relativo. Las fechas reales no se publican y no se inventan.'
+    columns:
+      - name: day_number
+        data_type: integer
+        description: 'Días desde la fecha de referencia, desconocida.'
+        constraints: [{type: not_null}, {type: primary_key}]
+      - name: week_number
+        data_type: integer
+        description: 'Bloques de siete días desde la misma referencia.'
+        constraints: [{type: not_null}]
+      - name: day_of_week
+        data_type: integer
+        description: 'Posición dentro del bloque, de 0 a 6. No se sabe cuál es el lunes.'
+        constraints: [{type: not_null}]
+        data_tests:
+          - in_range:
+              arguments: {min_value: 0, max_value: 6}
+      - name: split
+        data_type: text
+        description: 'Periodo: train (con etiqueta), test (sin etiqueta) o gap (sin datos).'
+        constraints: [{type: not_null}]
+        data_tests:
+          - accepted_values:
+              arguments: {values: [train, test, gap]}
+
+  - name: dim_card
+    description: 'Red y tipo de la tarjeta.'
+    columns:
+      - name: card_key
+        data_type: text
+        description: 'Red y tipo.'
+        constraints: [{type: not_null}, {type: primary_key}]
+      - name: card_network
+        data_type: text
+        description: 'Red de la tarjeta.'
+        constraints: [{type: not_null}]
+      - name: card_type
+        data_type: text
+        description: 'Débito, crédito, charge card o desconocido.'
+        constraints: [{type: not_null}]
+
+  - name: dim_device
+    description: 'Dispositivo, sistema operativo y navegador. Desconocido si no hay datos de identidad.'
+    columns:
+      - name: device_key
+        data_type: text
+        description: 'Tipo, sistema y navegador.'
+        constraints: [{type: not_null}, {type: primary_key}]
+      - name: device_type
+        data_type: text
+        description: 'Ordenador, móvil o desconocido.'
+        constraints: [{type: not_null}]
+      - name: os_family
+        data_type: text
+        description: 'Sistema operativo, sin versión.'
+        constraints: [{type: not_null}]
+      - name: browser_family
+        data_type: text
+        description: 'Navegador, sin versión.'
+        constraints: [{type: not_null}]
+
+  - name: dim_email_domain
+    description: 'Dominios de email y empresa a la que pertenecen.'
+    columns:
+      - name: email_domain
+        data_type: text
+        description: 'Dominio. Desconocido si falta.'
+        constraints: [{type: not_null}, {type: primary_key}]
+      - name: provider
+        data_type: text
+        description: 'Empresa. Other si no es un gran proveedor.'
+        constraints: [{type: not_null}]
+
+  - name: fct_transactions
+    description: 'Una fila por operación. Es la única fuente de todos los agregados.'
+    columns:
+      - name: transaction_id
+        data_type: integer
+        description: 'Identificador en el dataset.'
+        constraints: [{type: not_null}, {type: primary_key}]
+      - name: split
+        data_type: text
+        description: 'Periodo: train (con etiqueta) o test (sin etiqueta).'
+        constraints: [{type: not_null}]
+      - name: day_number
+        data_type: integer
+        description: 'Día relativo.'
+        constraints: [{type: not_null}]
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_day'), field: day_number}
+      - name: hour_of_day
+        data_type: integer
+        description: 'Hora según el reloj del dataset. Zona horaria desconocida.'
+        constraints: [{type: not_null}]
+        data_tests:
+          - in_range:
+              arguments: {min_value: 0, max_value: 23}
+      - name: event_second
+        data_type: integer
+        description: 'Segundos desde la referencia. Da el orden de las operaciones.'
+        constraints: [{type: not_null}]
+      - name: entity_key
+        data_type: text
+        description: 'Cliente aproximado: una hipótesis, no un identificador real. Vacío si no se puede deducir.'
+      - name: card_id
+        data_type: integer
+        description: 'Código anónimo de tarjeta (card1). Varios clientes pueden compartirlo.'
+        constraints: [{type: not_null}]
+      - name: product_code
+        data_type: text
+        description: 'Código de producto, sin significado publicado.'
+        constraints: [{type: not_null}]
+      - name: card_key
+        data_type: text
+        description: 'Red y tipo de la tarjeta.'
+        constraints: [{type: not_null}]
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_card'), field: card_key}
+      - name: device_key
+        data_type: text
+        description: 'Dispositivo utilizado.'
+        constraints: [{type: not_null}]
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_device'), field: device_key}
+      - name: purchaser_email_domain
+        data_type: text
+        description: 'Dominio del comprador.'
+        constraints: [{type: not_null}]
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_email_domain'), field: email_domain}
+      - name: recipient_email_domain
+        data_type: text
+        description: 'Dominio del destinatario.'
+        constraints: [{type: not_null}]
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_email_domain'), field: email_domain}
+      - name: has_identity
+        data_type: boolean
+        description: 'Indica si hay datos del dispositivo.'
+        constraints: [{type: not_null}]
+      - name: amount
+        data_type: numeric(12, 3)
+        description: 'Importe de la operación.'
+        constraints: [{type: not_null}]
+      - name: is_fraud
+        data_type: boolean
+        description: 'Etiqueta del dataset. Vacía en el periodo de test.'
+      - name: rule_high_amount
+        data_type: boolean
+        description: 'Importe de 500 o más.'
+        constraints: [{type: not_null}]
+      - name: rule_velocity
+        data_type: boolean
+        description: 'Al menos dos operaciones de la misma entidad en la hora anterior.'
+        constraints: [{type: not_null}]
+      - name: rule_new_client
+        data_type: boolean
+        description: 'Primer día del cliente e importe de 200 o más.'
+        constraints: [{type: not_null}]
+      - name: rule_missing_address
+        data_type: boolean
+        description: 'Operación sin código de dirección.'
+        constraints: [{type: not_null}]
+      - name: is_suspicious
+        data_type: boolean
+        description: 'Cumple al menos una regla. No es la predicción de un modelo.'
+        constraints: [{type: not_null}]
+
+  - name: agg_daily
+    description: 'Actividad y fraude por día.'
+    columns:
+      - name: day_number
+        data_type: integer
+        description: 'Día relativo.'
+        constraints: [{type: not_null}, {type: primary_key}]
+      - name: week_number
+        data_type: integer
+        description: 'Semana relativa.'
+        constraints: [{type: not_null}]
+      - name: split
+        data_type: text
+        description: 'Periodo del dataset.'
+        constraints: [{type: not_null}]
+      - name: transactions
+        data_type: integer
+        description: 'Número de operaciones.'
+        data_tests:
+          - in_range:
+              arguments: {min_value: 1}
+      - name: amount
+        data_type: numeric(15, 3)
+        description: 'Importe total.'
+      - name: frauds
+        data_type: integer
+        description: 'Operaciones etiquetadas como fraude. Vacío si no hay etiquetas.'
+      - name: fraud_amount
+        data_type: numeric(15, 3)
+        description: 'Importe de las operaciones fraudulentas. Vacío si no hay etiquetas.'
+      - name: fraud_rate
+        data_type: numeric(7, 6)
+        description: 'Fraudes entre operaciones etiquetadas. Vacía si no hay etiquetas.'
+        data_tests:
+          - in_range:
+              arguments: {min_value: 0, max_value: 1}
+      - name: suspicious
+        data_type: integer
+        description: 'Operaciones que cumplen al menos una regla.'
+
+  - name: agg_segments
+    description: 'Fraude por categoría, solo con operaciones etiquetadas. Cada segmento las cubre todas.'
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [segment, category]}
+    columns:
+      - name: segment
+        data_type: text
+        description: 'Criterio del desglose.'
+        constraints: [{type: not_null}]
+      - name: category
+        data_type: text
+        description: 'Valor del segmento.'
+        constraints: [{type: not_null}]
+      - name: transactions
+        data_type: integer
+        description: 'Número de operaciones.'
+        data_tests:
+          - in_range:
+              arguments: {min_value: 1}
+      - name: amount
+        data_type: numeric(15, 3)
+        description: 'Importe total.'
+      - name: frauds
+        data_type: integer
+        description: 'Operaciones etiquetadas como fraude. Vacío si no hay etiquetas.'
+      - name: fraud_amount
+        data_type: numeric(15, 3)
+        description: 'Importe de las operaciones fraudulentas. Vacío si no hay etiquetas.'
+      - name: fraud_rate
+        data_type: numeric(7, 6)
+        description: 'Fraudes entre operaciones etiquetadas. Vacía si no hay etiquetas.'
+        data_tests:
+          - in_range:
+              arguments: {min_value: 0, max_value: 1}
+      - name: lift
+        data_type: numeric(8, 3)
+        description: 'Tasa de fraude dividida entre la tasa global.'
+
+  - name: agg_rules
+    description: 'Rendimiento de las reglas de alerta, solo con operaciones etiquetadas. Referencia para el futuro modelo.'
+    columns:
+      - name: rule
+        data_type: text
+        description: 'Regla de alerta.'
+        constraints: [{type: not_null}, {type: primary_key}]
+      - name: alerts
+        data_type: integer
+        description: 'Operaciones que cumplen la regla.'
+      - name: frauds_caught
+        data_type: integer
+        description: 'Alertas que eran fraude.'
+      - name: fraud_amount_caught
+        data_type: numeric(15, 3)
+        description: 'Importe de esos fraudes.'
+      - name: alert_rate
+        data_type: numeric(7, 6)
+        description: 'Alertas entre operaciones.'
+        data_tests:
+          - in_range:
+              arguments: {min_value: 0, max_value: 1}
+      - name: precision
+        data_type: numeric(7, 6)
+        description: 'Fraudes detectados entre alertas.'
+        data_tests:
+          - in_range:
+              arguments: {min_value: 0, max_value: 1}
+      - name: recall
+        data_type: numeric(7, 6)
+        description: 'Fraudes detectados entre todos los fraudes.'
+        data_tests:
+          - in_range:
+              arguments: {min_value: 0, max_value: 1}
+      - name: amount_recall
+        data_type: numeric(7, 6)
+        description: 'Importe de fraude detectado entre el total defraudado.'
+        data_tests:
+          - in_range:
+              arguments: {min_value: 0, max_value: 1}

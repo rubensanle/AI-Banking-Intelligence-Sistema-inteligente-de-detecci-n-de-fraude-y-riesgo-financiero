@@ -1,0 +1,10 @@
+version: 2
+
+seeds:
+  - name: email_providers
+    description: 'Empresa de cada dominio de email. Los que no aparecen pertenecen a "other".'
+    config:
+      column_types: {domain: text, provider: text}
+    columns:
+      - name: domain
+        data_tests: [unique, not_null]

@@ -2,8 +2,8 @@
 title: "BANKGUARD AI"
 subtitle: "Plataforma end-to-end de detección de fraude y análisis bancario"
 author: "rubensanle"
-version: "0.2.0"
-status: "FASE 1: adquisición y análisis exploratorio"
+version: "0.3.0"
+status: "FASE 2: ingeniería de datos y SQL"
 date: "23 de diciembre de 2026"
 disclaimer: "Proyecto educativo y de portfolio basado en datasets públicos. No es una solución bancaria certificada y no debe utilizarse para tomar decisiones sobre clientes reales."
 ---
@@ -63,7 +63,7 @@ Cada fase del proyecto añade un capítulo y conserva los anteriores. Las decisi
 
 # Arquitectura
 
-Este capítulo describe la arquitectura objetivo. En la versión actual existen los módulos `core`, `data` y `eda`, la línea de comandos y la documentación.
+Este capítulo describe la arquitectura objetivo. En la versión actual existen los módulos `core`, `data`, `eda` y `warehouse`, la línea de comandos y la documentación.
 
 ## Vista general
 
@@ -87,8 +87,9 @@ Los módulos destacados son los implementados hasta ahora. Cada flecha significa
 | Módulo | Responsabilidad | Fase |
 |-------------|---------------------------------------------------|------|
 | `core` | Configuración, logging y excepciones | 0 |
-| `data` | Ingesta, esquemas, validación y acceso a datos | 1-2 |
+| `data` | Ingesta, esquemas, validación y acceso a datos | 1 |
 | `eda` | Mediciones, figuras e informes del análisis exploratorio | 1 |
+| `warehouse` | Carga en PostgreSQL, dbt y consultas | 2 |
 | `features` | Variables calculadas solo con el pasado | 3 |
 | `models` | Entrenamiento, evaluación, umbrales y costes | 4-5 |
 | `explain` | SHAP, fairness y análisis de errores | 6 |
@@ -501,11 +502,196 @@ La FASE 2 cargará en PostgreSQL las columnas de negocio desde el Parquet valida
 
 **¿Se puede confiar en tu identificador de cliente?** Solo como aproximación. Lo respalda que separa mucho mejor el riesgo que la tarjeta sola, pero no hay forma de verificarlo con estos datos.
 
+# FASE 2: Ingeniería de datos y SQL
+
+## Qué construimos y por qué
+
+Esta fase lleva los datos validados a un **almacén analítico**: una base PostgreSQL con tablas limpias, comprobadas y documentadas, que usarán Power BI, la API y el asistente.
+
+**Problema que resuelve.** Si cada informe calcula la tasa de fraude por su cuenta, tarde o temprano dos informes dan cifras distintas. Aquí cada métrica se define una sola vez, y un test comprueba que cuadra con el origen.
+
+## Alternativas y decisiones
+
+| Decisión | Alternativas | Motivo |
+|------------------------|------------------------|------------------------------------------|
+| PostgreSQL en Docker | Instalarlo en Windows | Misma versión en cualquier equipo |
+| dbt | Scripts SQL ordenados a mano | Resuelve el orden, los tests y la documentación |
+| Modelo en estrella | Una tabla ancha | Es la forma con la que mejor trabaja Power BI |
+| `COPY` desde un CSV temporal | Insertar fila a fila | Es la vía masiva de PostgreSQL |
+| Solo columnas de negocio | Cargar las 434 | Las V son anónimas y se leen mejor desde Parquet |
+| Reglas fijas de alerta | Esperar al modelo | Dan una referencia que superar |
+
+## Archivos principales
+
+| Archivo | Función |
+|--------------------------------------|------------------------------------------|
+| `docker-compose.yml` | Servicio, límites de memoria y puerto local |
+| `docker/postgres/init/01_roles.sh` | Crea los roles y las bases de datos |
+| `sql/schema/01_raw.sql` | Tablas de entrada y sus restricciones |
+| `src/bankguard/warehouse/load.py` | Carga y concilia los datos |
+| `src/bankguard/warehouse/transform.py` | Ejecuta dbt con la configuración del proyecto |
+| `src/bankguard/warehouse/report.py` | Ejecuta las consultas y genera los informes |
+| `warehouse/models/` | Modelos SQL de cada capa |
+| `sql/analytics/` | Nueve consultas documentadas |
+| `scripts/benchmark_queries.py` | Mide el efecto de cada índice |
+
+## El modelo de datos
+
+![Capas del almacén analítico. En azul, lo que ven los consumidores](diagrams/warehouse.png)
+
+| Capa | Contenido | Por qué existe |
+|----------------|-------------------------------|-----------------------------------|
+| `raw` | Lo recibido, sin cambios | Permite auditar y repetir |
+| `staging` | Nombres y categorías limpias | La limpieza está en un solo lugar |
+| `intermediate` | Tiempo, entidad y reglas | Separa la lógica de la presentación |
+| `marts` | Hechos, dimensiones y agregados | Lo único que ven los consumidores |
+
+`fct_transactions` tiene una fila por operación: 1.097.231, sumando train y test. Las dimensiones describen el día, la tarjeta, el dispositivo y el dominio de email.
+
+**El tiempo es relativo.** El dataset no publica su fecha de inicio. `dim_day` numera los días y señala el hueco entre train y test, pero no inventa un calendario.
+
+## Cómo funciona la carga
+
+`bankguard load` hace todo en **una sola transacción**:
+
+1. Aplica el esquema y comprueba si esos mismos datos ya están cargados.
+2. Vacía las tablas y copia las dos desde Parquet.
+3. Calcula los mismos totales en DuckDB y en PostgreSQL: filas, fraudes, importes, fechas y valores presentes por columna.
+4. Si algo no coincide, deshace la transacción y los datos anteriores siguen en su sitio.
+5. Si coincide, registra la carga en `raw.loads`.
+
+La primera carga tardó 22 segundos; repetirla sin cambios, 4.
+
+## Transformaciones
+
+| Limpieza | Motivo |
+|--------------------------------|--------------------------------------------|
+| `gmail` pasa a `gmail.com` | Es el mismo proveedor con dos nombres |
+| `debit or credit` pasa a desconocido | No informa de cuál de los dos es |
+| Los ausentes son una categoría | Su tasa de fraude es distinta |
+| Sistema y navegador, por familias | Cada versión por separado tiene poco volumen |
+
+No se elimina ninguna fila: un test compara la primera capa con la última.
+
+**Un cero que mentía.** En una primera versión, el periodo de test aparecía con 0 fraudes. En realidad no se sabe, porque no tiene etiqueta. En un gráfico habría parecido que el fraude desaparecía. Ahora el valor es nulo y un test lo protege.
+
+## Reglas de alerta
+
+Todavía no hay modelo, así que una operación es **sospechosa** si cumple alguna de estas reglas:
+
+| Regla | Condición |
+|------------------------|--------------------------------------------------------|
+| Importe alto | 500 o más |
+| Velocidad | Al menos dos operaciones de la misma entidad en la hora anterior |
+| Cliente nuevo | Primer día de la entidad e importe de 200 o más |
+| Sin dirección | Falta el código de dirección |
+
+Los umbrales son supuestos de negocio y no se han optimizado. Aun así, tanto las reglas como los umbrales se eligieron después de ver el análisis de la FASE 1, de modo que su rendimiento es descriptivo.
+
+**Algoritmo.** La velocidad usa una función de ventana que solo mira hacia atrás:
+
+```sql
+count(*) over (
+    partition by entity_key
+    order by event_second
+    range between 3600 preceding and 1 preceding
+)
+```
+
+`1 preceding` excluye las operaciones del mismo segundo, porque no se sabe cuál fue antes.
+
+## Resultados
+
+| Regla | Alertas | Precisión | Fraudes detectados | Importe detectado |
+|----------------|-----------|-----------|--------------|--------------|
+| Sin dirección | 65.706 | 11,78 % | 37,46 % | 12,34 % |
+| Velocidad | 32.874 | 7,51 % | 11,94 % | 8,41 % |
+| Cliente nuevo | 53.413 | 5,01 % | 12,95 % | 35,00 % |
+| Importe alto | 24.324 | 4,72 % | 5,56 % | 32,71 % |
+| Alguna regla | 143.293 | 8,19 % | 56,80 % | 67,27 % |
+
+1. **Las reglas detectan más de la mitad del fraude, a un coste alto.** Marcan el 24,26 % de las operaciones y se revisan unas 12 alertas por cada fraude.
+2. **Cumplir más reglas no significa más riesgo.** La tasa es del 2,00 % sin ninguna regla, del 8,53 % con una regla, del 7,04 % con dos y del 5,69 % con tres. Cumplir alguna informa, pero sumarlas no sirve para ordenar las alertas. Un modelo debería hacerlo mejor; se comprobará en la FASE 4.
+3. **«Sin dirección» es casi un sinónimo del producto C:** el 95,0 % de sus operaciones no la tiene, frente al 0,1 % del producto W. La regla no aporta apenas información propia.
+4. **El producto W tiene la tasa más baja y la mayor pérdida:** 2,04 % de fraude, pero 2.054.325 de los 3.083.845 defraudados.
+
+## Rendimiento
+
+Cada índice candidato se midió con y sin él sobre los datos reales. Medianas de 15 ejecuciones en este equipo:
+
+| Consulta | Sin índice | Con índice | Decisión |
+|-----------------------------|-------------|-------------|----------------|
+| Últimas operaciones de un cliente | 64 ms | 0,1 ms | Se crea |
+| Mayores importes de un día | 49 ms | 0,1 ms | Se crea |
+| Mayores fraudes | 72 ms | 0,2 ms | Se crea, parcial |
+| Importe medio de un producto | 130 ms | 127 ms | Se descarta |
+
+**Por qué el último no sirve.** El producto W reúne la mayoría de las filas. Para leer casi toda la tabla, recorrerla entera es más rápido que ir y volver del índice, y PostgreSQL ni siquiera lo usa.
+
+El índice de fraudes es **parcial**: solo incluye las operaciones fraudulentas y ocupa 0,5 MB, frente a los 40 MB del índice por cliente.
+
+Para los paneles, lo que más ayuda son los agregados: el volumen semanal tarda 177 ms desde los hechos y 0,2 ms desde `agg_daily`.
+
+## Seguridad
+
+- **Mínimo privilegio.** `bankguard_reader` solo puede leer `marts`. Un test comprueba que no puede escribir ni ver otras capas, incluso si desactiva su modo de solo lectura.
+- **Contraseñas aleatorias.** `bankguard init-env` las genera en `.env`, que Git ignora. dbt las recibe por el entorno y las oculta en sus registros.
+- **Acceso local.** El puerto solo escucha en `127.0.0.1`.
+- **Imagen fijada** por su huella, no solo por su versión.
+
+## Calidad y tests
+
+| Qué se prueba | Cómo |
+|----------------------------------|---------------------------------------------|
+| Datos y relaciones | 29 tests de datos en dbt |
+| Lógica SQL | 4 tests unitarios en dbt, con filas inventadas |
+| Carga | Repetición, recarga forzada y fallo a mitad |
+| Permisos | Seis operaciones prohibidas al rol de lectura |
+| Dos motores | PostgreSQL y DuckDB dan las mismas cifras con código independiente |
+| Los propios tests | Se introdujeron tres errores a propósito para ver si se detectaban |
+
+Uno de esos errores, perder las filas sin dirección, no se detectó al principio: los datos artificiales no tenían ninguna. Se corrigieron y ahora se detecta.
+
+Resultado: 98 tests de Python superados, 0 fallidos, con una cobertura del 99 %, además de los 33 de dbt.
+
+## Problemas encontrados y soluciones
+
+| Problema | Solución |
+|-------------------------------------|---------------------------------------|
+| La máquina virtual de Docker tiene 1,9 GB | Memoria de PostgreSQL ajustada y contenedor limitado a 1,2 GB |
+| El periodo sin etiquetas mostraba 0 fraudes | Valor nulo y un test que lo exige |
+| dbt no calcula estadísticas de las tablas nuevas | `ANALYZE` tras crear cada una |
+| El orden del texto depende del sistema operativo | Orden por código de carácter, igual en todos |
+
+## Limitaciones
+
+- Las reglas se evalúan con los mismos datos que se exploraron. No son una estimación de su rendimiento futuro.
+- La entidad sigue siendo una hipótesis. La mayor reúne 1.602 operaciones, lo que sugiere que a veces une a varios clientes.
+- Los tiempos se midieron en un solo equipo, sin usuarios simultáneos.
+- Las tablas se reconstruyen enteras. Con mucho más volumen harían falta cargas incrementales.
+- Es una base local: no hay copias de seguridad ni alta disponibilidad, porque todo se regenera desde Parquet.
+
+## Conexión con las siguientes fases
+
+La FASE 3 calculará las variables en DuckDB desde el mismo Parquet. La FASE 4 comparará sus modelos con estas reglas. La FASE 7 conectará Power BI a `marts`, y la FASE 8 dará al asistente el rol de lectura.
+
+## Preguntas de entrevista
+
+**¿Por qué dbt y no scripts SQL?** Porque deduce el orden de ejecución, prueba cada tabla y publica su documentación. Con scripts habría que programarlo y mantenerlo.
+
+**¿Cómo sabes que no has perdido datos?** Comparo recuentos, importes y valores presentes entre los dos motores antes de confirmar la carga, y otro test compara la primera capa con la última.
+
+**¿Por qué no indexas todas las columnas?** Porque cada índice ocupa espacio y ralentiza la escritura. Medí cuatro y descarté el que no mejoraba nada.
+
+**¿Una estrella con solo un millón de filas?** No es por tamaño, sino por claridad: los filtros se definen una vez y Power BI los propaga a los hechos.
+
+**¿Sirven las reglas en producción?** Como punto de partida. Son fáciles de explicar, pero generan muchas falsas alarmas y una de ellas solo identifica un producto.
+
 # Conclusiones
 
 El proyecto se instala con un comando, valida sus datos y genera su documentación. La FASE 1 confirma que IEEE-CIS es adecuado: hay volumen, fraude suficiente y señal.
 
-También fija las condiciones de lo que sigue: validación temporal, ninguna variable basada en etiquetas recientes y evaluación en casos y en dinero. Todavía no hay modelos, así que nada de lo anterior demuestra capacidad de detección.
+También fija las condiciones de lo que sigue: validación temporal, ninguna variable basada en etiquetas recientes y evaluación en casos y en dinero. La FASE 2 añade un almacén analítico que se reconstruye con dos comandos y una referencia que superar: cuatro reglas que detectan el 56,80 % de los fraudes con una precisión del 8,19 %. Todavía no hay modelos, así que nada de lo anterior demuestra capacidad de predicción.
 
 La principal incertidumbre es si el cliente aproximado permite construir variables de comportamiento útiles sin introducir *leakage*. Resolverla es el propósito de la FASE 3.
 
@@ -515,17 +701,22 @@ La principal incertidumbre es si el cliente aproximado permite construir variabl
 |----------------------|--------------------------------------------------------------|
 | ADR | *Architecture Decision Record*: registro breve de una decisión, su contexto y sus consecuencias |
 | AUC de una variable | Probabilidad de que un fraude tenga un valor mayor que una operación legítima |
+| Agregado | Tabla con métricas ya calculadas por día, categoría o regla |
 | Calibración | Grado en que una probabilidad predicha coincide con la frecuencia real |
 | Contrato de datos | Reglas que una tabla debe cumplir para poder utilizarse |
 | Data drift | Cambio en la distribución de las variables de entrada |
 | Data leakage | Uso en el entrenamiento de información que no existiría al predecir |
 | dbt | Herramienta que organiza transformaciones SQL con dependencias y tests |
+| Dimensión | Tabla que describe algo por lo que se filtra: día, tarjeta, dispositivo |
 | Entidad | Aproximación a un cliente construida con varias columnas |
 | Falso negativo | Fraude que el sistema no detecta |
 | Falso positivo | Operación legítima señalada como sospechosa |
+| Hechos | Tabla con una fila por suceso; aquí, por operación |
+| Índice parcial | Índice que solo incluye las filas que cumplen una condición |
 | Intervalo de Wilson | Intervalo de confianza para proporciones, fiable con tasas bajas |
 | Lock file | Archivo con la versión exacta de cada dependencia |
 | Manifiesto | Registro del origen, la huella y el tamaño de unos datos |
+| Lift | Tasa de fraude de un grupo dividida entre la tasa global |
 | Mart | Tabla final, preparada para un uso de negocio |
 | Monolito modular | Una sola aplicación dividida en módulos con fronteras claras |
 | Parquet | Formato de archivo columnar, comprimido y con tipos |
@@ -543,6 +734,8 @@ La principal incertidumbre es si el cliente aproximado permite construir variabl
 - Credit Card Fraud Detection: <https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud>
 - PaySim: <https://www.kaggle.com/datasets/ealaxi/paysim1>
 - P. Grover et al., *Fraud Dataset Benchmark and Applications*, sobre el origen de IEEE-CIS: <https://arxiv.org/abs/2208.14417>
+- Documentación de PostgreSQL: <https://www.postgresql.org/docs/18/>
+- Documentación de dbt: <https://docs.getdbt.com/>
 - Documentación de uv: <https://docs.astral.sh/uv/>
 - Documentación de pydantic-settings: <https://docs.pydantic.dev/latest/concepts/pydantic_settings/>
 - Documentación de Typst: <https://typst.app/docs/>

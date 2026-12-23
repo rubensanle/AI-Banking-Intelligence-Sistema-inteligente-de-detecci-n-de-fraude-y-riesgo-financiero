@@ -10,3 +10,9 @@ random_seed: 42
 # Relative paths are resolved against the project root.
 data_dir: data
 artifacts_dir: artifacts
+
+# Users and passwords are not listed here: see .env.example.
+database:
+  host: 127.0.0.1
+  port: 5433
+  name: bankguard

@@ -1,0 +1,38 @@
+name: bankguard
+version: 1.0.0
+config-version: 2
+profile: bankguard
+require-dbt-version: [">=1.12.0", "<2.0.0"]
+
+flags:
+  send_anonymous_usage_stats: false
+
+vars:
+  # Alert rules. Business assumptions, not values fitted to the data.
+  high_amount: 500
+  new_client_high_amount: 200
+  velocity_window_seconds: 3600
+  velocity_previous_transactions: 2
+
+models:
+  bankguard:
+    +persist_docs: {relation: true, columns: true} # Descriptions become comments in PostgreSQL.
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
+      +contract: {enforced: true}
+      +post-hook: "analyze {{ this }}" # The planner needs statistics of the new table.
+      +grants: {select: ["{{ env_var('BANKGUARD_DBT_READER') }}"]}
+
+seeds:
+  bankguard:
+    +schema: staging
+
+on-run-end:
+  - "{% if execute and flags.WHICH in ['build', 'run'] %}create schema if not exists marts; grant usage on schema marts to {{ env_var('BANKGUARD_DBT_READER') }}{% endif %}"

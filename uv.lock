@@ -301,9 +301,9 @@ wheels = [
 
 [[package]]
 name = "bankguard-ai"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "." }
-default-groups = ["data", "dev", "docs", "notebooks"]
+default-groups = ["data", "dev", "docs", "notebooks", "warehouse"]
 dependencies = [
     { name = "pydantic" },
     { name = "pydantic-settings" },
@@ -360,7 +360,6 @@ warehouse = [
     { name = "dbt-core" },
     { name = "dbt-postgres" },
     { name = "psycopg", extra = ["binary"] },
-    { name = "sqlalchemy" },
 ]
 xai = [
     { name = "fairlearn" },
@@ -422,7 +421,6 @@ warehouse = [
     { name = "dbt-core", specifier = ">=1.12" },
     { name = "dbt-postgres", specifier = ">=1.11" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3" },
-    { name = "sqlalchemy", specifier = ">=2.1" },
 ]
 xai = [
     { name = "fairlearn", specifier = ">=0.16" },

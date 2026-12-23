@@ -76,6 +76,7 @@ def _synthetic_table(table: Table, first_id: int, first_second: int, rows: int) 
             frame[name] = values
     if "V1" in frame:
         frame.loc[::3, ["V1", "V2"]] = np.nan
+        frame.loc[::10, "addr1"] = np.nan
     return frame
 
 

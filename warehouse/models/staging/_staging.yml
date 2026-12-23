@@ -1,0 +1,53 @@
+version: 2
+
+models:
+  - name: stg_transactions
+    description: 'Operaciones con nombres legibles y categorías unificadas. No se elimina ninguna fila.'
+    columns:
+      - name: transaction_id
+        data_tests: [unique, not_null]
+      - name: product_code
+        data_tests:
+          - accepted_values:
+              arguments: {values: [W, C, R, H, S]}
+      - name: card_type
+        data_tests:
+          - accepted_values:
+              arguments: {values: [debit, credit, charge card, unknown]}
+  - name: stg_identities
+    description: 'Dispositivo de cada operación, reducido a familias con volumen suficiente.'
+    columns:
+      - name: transaction_id
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_transactions'), field: transaction_id}
+
+unit_tests:
+  - name: text_categories_are_unified
+    model: stg_transactions
+    given:
+      - input: source('raw', 'transactions')
+        rows:
+          - {transaction_id: 1, is_fraud: 1, card4: visa, card6: debit or credit, p_emaildomain: gmail, r_emaildomain: null}
+          - {transaction_id: 2, is_fraud: null, card4: null, card6: credit, p_emaildomain: Yahoo.com, r_emaildomain: gmail.com}
+    expect:
+      rows:
+        - {transaction_id: 1, is_fraud: true, card_network: visa, card_type: unknown, purchaser_email_domain: gmail.com, recipient_email_domain: unknown}
+        - {transaction_id: 2, is_fraud: null, card_network: unknown, card_type: credit, purchaser_email_domain: yahoo.com, recipient_email_domain: gmail.com}
+  - name: devices_are_grouped_into_families
+    model: stg_identities
+    given:
+      - input: source('raw', 'identities')
+        rows:
+          - {transaction_id: 1, devicetype: mobile, id_30: Android 7.0, id_31: samsung browser 6.2}
+          - {transaction_id: 2, devicetype: desktop, id_30: Windows 10, id_31: chrome 63.0}
+          - {transaction_id: 3, devicetype: desktop, id_30: func, id_31: ie 11.0 for desktop}
+          - {transaction_id: 4, devicetype: null, id_30: null, id_31: null}
+    expect:
+      rows:
+        - {transaction_id: 1, device_type: mobile, os_family: android, browser_family: samsung}
+        - {transaction_id: 2, device_type: desktop, os_family: windows, browser_family: chrome}
+        - {transaction_id: 3, device_type: desktop, os_family: other, browser_family: internet explorer}
+        - {transaction_id: 4, device_type: unknown, os_family: unknown, browser_family: unknown}

@@ -1,6 +1,6 @@
 # ADR 0002: Parquet y DuckDB para analítica, PostgreSQL para servicio
 
-- **Estado:** aceptada; se validará con datos reales en la FASE 2
+- **Estado:** aceptada; validada con los datos reales en la FASE 2
 - **Fecha:** 2026-12-22
 
 ## Contexto

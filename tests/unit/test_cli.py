@@ -69,3 +69,32 @@ def test_ingest_reports_the_rows_of_each_table(
 
     assert main(["ingest"]) == 0
     assert "240 rows  394 columns" in capsys.readouterr().out
+
+
+def test_init_env_creates_the_passwords_without_showing_them(
+    project: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("BANKGUARD_PROJECT_ROOT", str(project))
+    (project / ".env.example").write_text("BANKGUARD_DATABASE__PASSWORD=\n", encoding="utf-8")
+
+    assert main(["init-env"]) == 0
+
+    secret = (project / ".env").read_text(encoding="utf-8").split("=", 1)[1].strip()
+    output = capsys.readouterr().out
+    assert "BANKGUARD_DATABASE__PASSWORD" in output
+    assert secret not in output
+
+
+@pytest.mark.parametrize("command", ["load", "transform", "warehouse-report"])
+def test_warehouse_commands_require_a_password(
+    project: Path,
+    ingested_template: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    command: str,
+) -> None:
+    monkeypatch.setenv("BANKGUARD_PROJECT_ROOT", str(project))
+    shutil.copytree(ingested_template / "out", project / "data" / "interim" / "ieee-cis")
+
+    assert main([command]) == 1
+    assert "bankguard init-env" in capsys.readouterr().err

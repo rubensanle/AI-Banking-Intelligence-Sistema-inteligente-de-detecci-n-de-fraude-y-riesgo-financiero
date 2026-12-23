@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Literal, Self
 
 import yaml
-from pydantic import Field, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, model_validator
 from pydantic_settings import (
     BaseSettings,
     PydanticBaseSettingsSource,
@@ -38,6 +38,22 @@ class Environment(StrEnum):
     PRODUCTION = "production"
 
 
+class DatabaseSettings(BaseModel):
+    """Connection to PostgreSQL. Passwords come from the environment or ``.env``."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
+
+    host: str = "127.0.0.1"
+    port: int = Field(default=5433, ge=1, le=65535)
+    name: str = "bankguard"
+    user: str = "bankguard_etl"
+    password: SecretStr | None = None
+    reader_user: str = "bankguard_reader"
+    reader_password: SecretStr | None = None
+    # Only the container needs it. Declared because .env rejects unknown names.
+    admin_password: SecretStr | None = None
+
+
 class Settings(BaseSettings):
     """Validated application settings.
 
@@ -49,6 +65,7 @@ class Settings(BaseSettings):
         env_prefix="BANKGUARD_",
         env_nested_delimiter="__",
         env_file_encoding="utf-8",
+        env_ignore_empty=True,  # An unfilled line of the template means "not set".
         yaml_file_encoding="utf-8",
         extra="forbid",  # A misspelt key must fail instead of being ignored.
         frozen=True,
@@ -62,6 +79,7 @@ class Settings(BaseSettings):
     random_seed: int = Field(default=42, ge=0, le=2**32 - 1)
     data_dir: Path = Path("data")
     artifacts_dir: Path = Path("artifacts")
+    database: DatabaseSettings = DatabaseSettings()
 
     @model_validator(mode="after")
     def _anchor_relative_paths(self) -> Self:

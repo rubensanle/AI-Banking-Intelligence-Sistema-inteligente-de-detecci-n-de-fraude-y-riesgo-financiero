@@ -13,7 +13,7 @@ El proyecto se desarrolla por fases. Esta tabla refleja lo que existe hoy, no lo
 |---|---|---|
 | 0 | Inicialización y arquitectura | Completada |
 | 1 | Adquisición de datos y EDA | Completada |
-| 2 | Ingeniería de datos y SQL | Pendiente |
+| 2 | Ingeniería de datos y SQL | Completada |
 | 3 | Feature engineering | Pendiente |
 | 4 | Modelos baseline | Pendiente |
 | 5 | Optimización, umbrales y análisis económico | Pendiente |
@@ -44,6 +44,15 @@ Detalle en el [notebook](notebooks/01_ieee_cis_eda.ipynb), el
 [informe de calidad](docs/reports/data_quality.md) y el
 [diccionario de datos](docs/data_dictionary.md).
 
+## Qué dice el almacén analítico
+
+Cuatro reglas de alerta sencillas detectan el 56,80 % de los fraudes, pero obligan a revisar el 24,26 % de
+las operaciones: solo el 8,19 % de las alertas es fraude. Esa es la referencia que deberá superar el modelo.
+
+Detalle en las [consultas analíticas](docs/reports/sql_analytics.md), el
+[diccionario de tablas](docs/warehouse_dictionary.md) y las
+[mediciones de rendimiento](docs/reports/query_performance.md).
+
 ## Puesta en marcha
 
 Requisitos: Git y [uv](https://docs.astral.sh/uv/) 0.14 o posterior. uv instala Python 3.12 si hace
@@ -63,6 +72,19 @@ como explica [data/README.md](data/README.md) y ejecuta:
 uv run bankguard ingest
 uv run bankguard eda-report
 ```
+
+Para el almacén analítico hace falta [Docker](https://docs.docker.com/get-started/get-docker/):
+
+```powershell
+uv run bankguard init-env
+docker compose up -d --wait
+uv run bankguard load
+uv run bankguard transform
+uv run bankguard warehouse-report
+```
+
+PostgreSQL queda en `127.0.0.1:5433`, accesible solo desde este equipo. Para detenerlo sin perder los
+datos: `docker compose stop`.
 
 **Windows y rutas largas.** Si el repositorio está en una ruta larga y Windows no tiene activadas
 las rutas largas, coloca el entorno virtual fuera del proyecto antes de `uv sync`:
@@ -89,13 +111,20 @@ Este valor afecta a todos los proyectos de uv de tu usuario; si tienes varios, u
 | Tipos | `uv run mypy` |
 | Validar los CSV y convertirlos a Parquet | `uv run bankguard ingest` |
 | Regenerar figuras e informes del EDA | `uv run bankguard eda-report` |
+| Crear `.env` con contraseñas aleatorias | `uv run bankguard init-env` |
+| Cargar los datos en PostgreSQL | `uv run bankguard load` |
+| Construir y comprobar los modelos dbt | `uv run bankguard transform` |
+| Ejecutar las consultas documentadas | `uv run bankguard warehouse-report` |
 | Generar el PDF | `uv run python scripts/build_docs.py` |
 | Añadir las dependencias de una fase | `uv sync --group ml` |
 
 ## Estructura
 
 ```text
-src/bankguard/    paquete de la plataforma (hoy: core, data, eda y CLI)
+src/bankguard/    paquete de la plataforma (hoy: core, data, eda, warehouse y CLI)
+warehouse/        proyecto dbt: modelos y tests SQL
+sql/              esquema inicial y consultas analíticas
+docker/           imagen de PostgreSQL con sus roles
 notebooks/        análisis razonados que importan del paquete
 configs/          configuración versionada, sin secretos
 tests/            tests unitarios y de integración

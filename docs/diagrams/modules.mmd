@@ -11,7 +11,9 @@ flowchart TB
     EXPLAIN --> MODELS
     MODELS --> FEATURES["features"]
     EDA["eda"] --> DATA
+    SERV --> WH["warehouse"]
+    WH --> DATA
     FEATURES --> DATA
     DATA --> CORE["core: config, logging, errores"]
     classDef done fill:#dbe7f3,stroke:#1f4e79,stroke-width:3px
-    class CORE,DATA,EDA done
+    class CORE,DATA,EDA,WH done

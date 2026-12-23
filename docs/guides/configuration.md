@@ -20,6 +20,21 @@ ni archivos YAML.
 - **Las rutas relativas** se resuelven desde la raíz del proyecto, no desde el directorio de trabajo.
 - **Los mensajes de error** indican qué ajuste falla, pero nunca su valor.
 
+## Contraseñas locales
+
+`uv run bankguard init-env` crea `.env` a partir de `.env.example` y genera las contraseñas. Si el archivo ya
+existe, solo añade las que faltan. Docker Compose lee ese mismo archivo.
+
+PostgreSQL fija las contraseñas al crear el volumen. Para cambiarlas hay que recrearlo, y los datos se
+recuperan desde Parquet:
+
+```powershell
+docker compose down --volumes
+docker compose up -d --wait
+uv run bankguard load
+uv run bankguard transform
+```
+
 ## Añadir un ajuste
 
 1. Declara el campo con su tipo y límites en `Settings`.
