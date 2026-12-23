@@ -13,7 +13,8 @@ reproducirse en otro equipo.
 - `pyproject.toml` declara versiones mínimas y `uv.lock` fija las exactas, para todas las plataformas.
 - Solo Python 3.12. Es la versión mínima que exigen las versiones actuales de scikit-learn, SHAP,
   XGBoost, SciPy y Fairlearn.
-- Un grupo por ámbito (`data`, `ml`, `api`...). Por defecto se instalan solo `dev` y `docs`.
+- Un grupo por ámbito (`data`, `ml`, `api`...). Por defecto se instalan los que necesita el código
+  existente: `dev` y `docs` desde la FASE 0, y `data` y `notebooks` desde la FASE 1.
 
 ## Alternativas
 

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "bankguard-ai"
-version = "0.1.0"
+version = "0.2.0"
 description = "End-to-end banking fraud intelligence and analytics platform (educational simulation on public datasets)."
 readme = "README.md"
 # Single supported minor version: it is the one the lock file is validated on.
@@ -23,6 +23,7 @@ bankguard = "bankguard.cli:main"
 # Installed by default (see [tool.uv]).
 dev = [
     "mypy>=2.5",
+    "pandas-stubs>=3.0",
     "pre-commit>=4.0",
     "pre-commit-hooks>=5.0",
     "pytest>=9.2",
@@ -35,16 +36,13 @@ docs = [
     "pypdf>=7.4",
     "typst>=0.15",
 ]
-# Phase 1-3: acquisition, quality, storage and features.
+# Phase 1-3: acquisition, quality and features.
 data = [
     "duckdb>=2.0",
-    "kaggle>=2.2",
     "numpy>=2.5",
     "pandas>=3.1",
     "pandera[pandas]>=0.37",
-    "psycopg[binary]>=3.3",
     "pyarrow>=26.0",
-    "sqlalchemy>=2.1",
 ]
 notebooks = [
     "jupyterlab>=4.4",
@@ -54,6 +52,8 @@ notebooks = [
 warehouse = [
     "dbt-core>=1.12",
     "dbt-postgres>=1.11",
+    "psycopg[binary]>=3.3",
+    "sqlalchemy>=2.1",
 ]
 # Phase 4-6: modelling, tracking and explainability.
 ml = [
@@ -81,7 +81,8 @@ monitoring = [
 ]
 
 [tool.uv]
-default-groups = ["dev", "docs"]
+# Grows with the phases: everything the current code and its tests need.
+default-groups = ["dev", "docs", "data", "notebooks"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/bankguard"]
@@ -115,6 +116,10 @@ convention = "google"
 "tests/**" = ["S101", "D103"]
 "src/bankguard/cli.py" = ["T201"]
 "scripts/**" = ["T201"]
+"notebooks/**" = ["D", "T201"]
+# SQL is composed only from catalog names and quoted paths, never from user input.
+"src/bankguard/data/**" = ["S608"]
+"src/bankguard/eda/**" = ["S608"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -137,7 +142,7 @@ xfail_strict = true
 filterwarnings = ["error"]
 markers = [
     "integration: needs an external service or a real toolchain (database, PDF engine).",
-    "data: needs the downloaded datasets, so it never runs in CI.",
+    "data: needs the downloaded datasets; skipped when they are absent.",
 ]
 
 [tool.coverage.run]

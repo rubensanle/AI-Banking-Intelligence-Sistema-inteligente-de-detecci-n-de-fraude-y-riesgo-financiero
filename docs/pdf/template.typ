@@ -46,6 +46,9 @@
 
 // Headings
 #set heading(numbering: "1.1")
+// Keep each percentage and its sign on the same line.
+#show regex("\d[\d.,]* %"): box
+
 #show heading: set text(fill: accent)
 #show heading: set par(justify: false)
 #show heading.where(level: 1): it => {

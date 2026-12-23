@@ -11,3 +11,7 @@ class BankGuardError(Exception):
 
 class ConfigurationError(BankGuardError):
     """The configuration is missing, malformed or inconsistent."""
+
+
+class DataError(BankGuardError):
+    """A dataset is missing, unreadable or breaks its contract."""

@@ -1,0 +1,256 @@
+"""Static figures of the exploratory analysis.
+
+Each function receives data already measured by ``profiling`` and returns a
+Matplotlib figure. Labels are in Spanish because the figures go into the report.
+"""
+
+from collections.abc import Callable, Sequence
+from functools import wraps
+from typing import Any
+
+import matplotlib as mpl
+import numpy as np
+import pandas as pd
+from matplotlib.axes import Axes
+from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.figure import Figure
+from matplotlib.ticker import FuncFormatter, PercentFormatter
+from numpy.typing import NDArray
+
+# Validated for colour-blind readers; each hue always means the same thing.
+LEGITIMATE, FRAUD = "#257de0", "#f47230"
+TRAIN, TEST = "#00b894", "#6a4ce2"
+SINGLE = LEGITIMATE
+INK, MUTED, GRID = "#191919", "#666666", "#e4e4e4"
+SEQUENTIAL = LinearSegmentedColormap.from_list("blues", ["#ffffff", "#84b9f3", "#0e3d7e"])
+
+STYLE: Any = {
+    "figure.facecolor": "white",
+    "figure.constrained_layout.use": True,
+    "font.size": 9,
+    "text.color": INK,
+    "axes.labelcolor": MUTED,
+    "axes.titlesize": 10,
+    "axes.titlelocation": "left",
+    "axes.titleweight": "bold",
+    "axes.spines.top": False,
+    "axes.spines.right": False,
+    "axes.spines.left": False,
+    "axes.edgecolor": GRID,
+    "axes.axisbelow": True,
+    "grid.color": GRID,
+    "grid.linewidth": 0.8,
+    "xtick.color": MUTED,
+    "ytick.color": MUTED,
+    "xtick.major.size": 0,
+    "ytick.major.size": 0,
+    "legend.frameon": False,
+}
+_THOUSANDS = FuncFormatter(lambda value, _: f"{value:,.0f}".replace(",", "."))
+
+
+_ONE_DECIMAL = FuncFormatter(lambda value, _: f"{value:.1f}".replace(".", ","))
+
+
+def _percent(value: float, decimals: int = 1) -> str:
+    return f"{value * 100:.{decimals}f} %".replace(".", ",")
+
+
+def _styled[**P](draw: Callable[P, Figure]) -> Callable[P, Figure]:
+    """Apply the common style while a figure is drawn, without changing global state."""
+
+    @wraps(draw)
+    def wrapper(*args: P.args, **kwargs: P.kwargs) -> Figure:
+        with mpl.rc_context(STYLE):
+            return draw(*args, **kwargs)
+
+    return wrapper
+
+
+def _figure(
+    rows: int = 1, columns: int = 1, *, size: tuple[float, float]
+) -> tuple[Figure, list[Axes]]:
+    figure = Figure(figsize=size)
+    return figure, np.atleast_1d(np.asarray(figure.subplots(rows, columns))).ravel().tolist()
+
+
+def _rate_bars(axis: Axes, labels: Sequence[str], frame: pd.DataFrame, overall: float) -> None:
+    """Draw horizontal fraud rates with their interval and the overall rate."""
+    positions = np.arange(len(frame))
+    axis.barh(positions, frame["fraud_rate"], height=0.55, color=SINGLE)
+    axis.hlines(positions, frame["ci_low"], frame["ci_high"], color=INK, linewidth=1)
+    axis.axvline(overall, color=MUTED, linewidth=1)
+    for position, rate, high in zip(positions, frame["fraud_rate"], frame["ci_high"], strict=True):
+        # Below the average, the label goes after the reference line to avoid crossing it.
+        start = max(high, overall) if rate < overall else high
+        axis.annotate(
+            _percent(rate), (start, position), xytext=(5, 0), textcoords="offset points",
+            va="center",
+        )  # fmt: skip
+    axis.set_yticks(positions, labels, color=INK)
+    # Room for at least five rows, so that two bars do not look heavier than five.
+    axis.set_ylim(max(len(frame), 5) - 0.5, -0.5)
+    axis.set_xticks([])
+    axis.spines["bottom"].set_visible(False)
+    axis.set_xlim(0, float(frame["ci_high"].max()) * 1.22)
+
+
+@_styled
+def missing_train_test(profile: pd.DataFrame) -> Figure:
+    """Compare the share of missing values of each business column in both splits."""
+    data = profile[(profile[["missing_train", "missing_test"]] > 0.05).any(axis=1)]
+    data = data.sort_values("missing_train")
+    figure, (axis,) = _figure(size=(6.6, 0.185 * len(data) + 0.9))
+    positions = np.arange(len(data))
+    low = data[["missing_train", "missing_test"]].min(axis=1)
+    high = data[["missing_train", "missing_test"]].max(axis=1)
+    axis.hlines(positions, low, high, color="#bdbdbd", linewidth=2, zorder=1)
+    for column, colour, label in (
+        ("missing_train", TRAIN, "Train"),
+        ("missing_test", TEST, "Test"),
+    ):
+        axis.scatter(
+            data[column], positions, s=34, color=colour, edgecolor="white", label=label, zorder=2
+        )
+    axis.set_yticks(positions, data["column"].tolist(), color=INK, fontsize=8)
+    axis.set_ylim(-0.8, len(data) - 0.2)
+    axis.set_xlim(-0.02, 1.02)
+    axis.xaxis.set_major_formatter(PercentFormatter(1, symbol=" %"))
+    axis.grid(axis="x")
+    axis.set_xlabel("Valores ausentes")
+    axis.legend(loc="lower right")
+    return figure
+
+
+@_styled
+def amount_distribution(legitimate: NDArray[np.float64], fraud: NDArray[np.float64]) -> Figure:
+    """Compare the shape of the amounts of both classes on a logarithmic scale."""
+    figure, (axis,) = _figure(size=(6.6, 2.9))
+    bins = np.geomspace(1, 10_000, 45).tolist()
+    for values, colour, label in (
+        (legitimate, LEGITIMATE, "Legítimas"),
+        (fraud, FRAUD, "Fraude"),
+    ):
+        weights = np.full(values.size, 1 / values.size)
+        axis.hist(
+            values, bins=bins, weights=weights, histtype="step", linewidth=2, color=colour,
+            label=label,
+        )  # fmt: skip
+    axis.set_xscale("log")
+    axis.xaxis.set_major_formatter(_THOUSANDS)
+    axis.yaxis.set_major_formatter(PercentFormatter(1, decimals=0, symbol=" %"))
+    axis.grid(axis="y")
+    axis.set_xlabel("Importe de la operación (escala logarítmica)")
+    axis.set_ylabel("Operaciones de cada clase")
+    axis.legend(loc="upper right")
+    return figure
+
+
+@_styled
+def amount_deciles(deciles: pd.DataFrame, overall: float) -> Figure:
+    """Show that the fraud rate and the money at stake follow different patterns."""
+    figure, (left, right) = _figure(1, 2, size=(6.6, 3.2))
+    labels = [
+        f"{low:,.0f}-{high:,.0f}".replace(",", ".")
+        for low, high in zip(deciles["lowest"], deciles["highest"], strict=True)
+    ]
+    _rate_bars(left, labels, deciles, overall)
+    left.set_title("Tasa de fraude")
+    positions = np.arange(len(deciles))
+    right.barh(positions, deciles["fraud_amount_share"], height=0.55, color=FRAUD)
+    for position, share in zip(positions, deciles["fraud_amount_share"], strict=True):
+        right.annotate(
+            _percent(share), (share, position), xytext=(4, 0), textcoords="offset points",
+            va="center",
+        )  # fmt: skip
+    right.set_yticks([])
+    right.set_ylim(left.get_ylim())  # Both panels share the rows.
+    right.set_xticks([])
+    right.spines["bottom"].set_visible(False)
+    right.set_xlim(0, float(deciles["fraud_amount_share"].max()) * 1.22)
+    right.set_title("Parte del importe defraudado")
+    return figure
+
+
+@_styled
+def over_time(frame: pd.DataFrame, overall: float, label: str) -> Figure:
+    """Show volume and fraud rate against time, each one on its own axis."""
+    figure, (top, bottom) = _figure(2, 1, size=(6.6, 3.9))
+    x = frame["segment"].to_numpy(dtype=float)
+    top.bar(x, frame["transactions"], width=0.7, color="#9dc8f7")
+    top.yaxis.set_major_formatter(_THOUSANDS)
+    top.set_title("Operaciones")
+    bottom.fill_between(x, frame["ci_low"], frame["ci_high"], color=SINGLE, alpha=0.18, linewidth=0)
+    bottom.plot(x, frame["fraud_rate"], color=SINGLE, linewidth=2)
+    bottom.axhline(overall, color=MUTED, linewidth=1)
+    bottom.yaxis.set_major_formatter(PercentFormatter(1, decimals=0, symbol=" %"))
+    bottom.set_ylim(0, float(frame["ci_high"].max()) * 1.08)
+    bottom.set_title(
+        f"Tasa de fraude e intervalo del 95 % (línea gris: media, {_percent(overall)})"
+    )
+    bottom.set_xlabel(label)
+    for axis in (top, bottom):
+        axis.grid(axis="y")
+        axis.set_xlim(x[0] - 0.7, x[-1] + 0.7)
+        axis.set_xticks(x[::3], [f"{value:.0f}" for value in x[::3]])
+    return figure
+
+
+@_styled
+def segments(panels: dict[str, tuple[list[str], pd.DataFrame]], overall: float) -> Figure:
+    """Show the fraud rate of several segmentations, one panel each."""
+    rows = (len(panels) + 1) // 2
+    figure, axes = _figure(rows, 2, size=(6.6, 2.15 * rows))
+    for axis, (title, (labels, frame)) in zip(axes, panels.items(), strict=False):
+        _rate_bars(axis, labels, frame, overall)
+        axis.set_title(title)
+    for axis in axes[len(panels) :]:
+        axis.set_visible(False)
+    return figure
+
+
+@_styled
+def after_fraud(frame: pd.DataFrame, overall: float) -> Figure:
+    """Show the fraud rate by time since the last labelled fraud."""
+    figure, (axis,) = _figure(size=(6.6, 2.5))
+    _rate_bars(axis, frame["since_last_fraud"].tolist(), frame, overall)
+    return figure
+
+
+@_styled
+def strongest_columns(auc: pd.DataFrame, count: int = 20) -> Figure:
+    """Show the numeric columns that order fraud best on their own."""
+    data = auc.head(count)
+    figure, (axis,) = _figure(size=(6.6, 0.2 * count + 0.8))
+    positions = np.arange(len(data))
+    axis.hlines(positions, 0.5, data["auc"], color="#9dc8f7", linewidth=2)
+    axis.scatter(data["auc"], positions, s=38, color=SINGLE, zorder=2)
+    axis.axvline(0.5, color=MUTED, linewidth=1)
+    labels = [
+        f"{name}  ({coverage * 100:.0f} %)"
+        for name, coverage in zip(data["column"], data["coverage"], strict=True)
+    ]
+    axis.set_yticks(positions, labels, color=INK, fontsize=8)
+    axis.invert_yaxis()
+    axis.set_xlim(0.2, 0.8)
+    axis.grid(axis="x")
+    axis.xaxis.set_major_formatter(_ONE_DECIMAL)
+    axis.set_xlabel("AUC de la variable por sí sola; entre paréntesis, filas con dato")
+    return figure
+
+
+@_styled
+def correlation_matrix(correlation: pd.DataFrame) -> Figure:
+    """Show the block structure of the V columns."""
+    figure, (axis,) = _figure(size=(5.2, 4.5))
+    image = axis.imshow(correlation.to_numpy(), cmap=SEQUENTIAL, vmin=0, vmax=1)
+    axis.set_facecolor(GRID)
+    ticks = [0, 49, 99, 149, 199, 249, 299, 338]
+    names = [str(correlation.columns[tick]) for tick in ticks]
+    axis.set_xticks(ticks, names, fontsize=8)
+    axis.set_yticks(ticks, names, fontsize=8)
+    axis.spines[:].set_visible(False)
+    bar = figure.colorbar(image, ax=axis, shrink=0.7, format=_ONE_DECIMAL)
+    bar.set_label("Correlación absoluta")
+    bar.outline.set_visible(False)
+    return figure

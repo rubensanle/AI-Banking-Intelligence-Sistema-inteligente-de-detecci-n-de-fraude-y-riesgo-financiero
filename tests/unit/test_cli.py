@@ -1,11 +1,13 @@
 """Behaviour of the command line interface."""
 
+import shutil
 from pathlib import Path
 
 import pytest
 
 from bankguard import __version__
 from bankguard.cli import main
+from bankguard.data.catalog import Dataset
 
 
 def test_check_succeeds_on_the_real_repository(
@@ -34,3 +36,36 @@ def test_a_command_is_required() -> None:
         main([])
 
     assert caught.value.code == 2
+
+
+def test_ingest_without_the_files_explains_what_is_missing(
+    project: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("BANKGUARD_PROJECT_ROOT", str(project))
+
+    assert main(["ingest"]) == 1
+    assert "train_transaction.csv" in capsys.readouterr().err
+
+
+def test_eda_report_requires_the_ingestion(
+    project: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("BANKGUARD_PROJECT_ROOT", str(project))
+
+    assert main(["eda-report"]) == 1
+    assert "bankguard ingest" in capsys.readouterr().err
+
+
+def test_ingest_reports_the_rows_of_each_table(
+    project: Path,
+    raw_files: Path,
+    small_dataset: Dataset,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setenv("BANKGUARD_PROJECT_ROOT", str(project))
+    monkeypatch.setattr("bankguard.data.catalog.IEEE_CIS", small_dataset)
+    shutil.copytree(raw_files, project / "data" / "raw" / small_dataset.name)
+
+    assert main(["ingest"]) == 0
+    assert "240 rows  394 columns" in capsys.readouterr().out

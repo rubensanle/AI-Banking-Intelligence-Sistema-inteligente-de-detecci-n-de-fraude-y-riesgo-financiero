@@ -2,9 +2,9 @@
 title: "BANKGUARD AI"
 subtitle: "Plataforma end-to-end de detección de fraude y análisis bancario"
 author: "rubensanle"
-version: "0.1.0"
-status: "FASE 0: inicialización y arquitectura"
-date: "22 de diciembre de 2026"
+version: "0.2.0"
+status: "FASE 1: adquisición y análisis exploratorio"
+date: "23 de diciembre de 2026"
 disclaimer: "Proyecto educativo y de portfolio basado en datasets públicos. No es una solución bancaria certificada y no debe utilizarse para tomar decisiones sobre clientes reales."
 ---
 
@@ -63,7 +63,7 @@ Cada fase del proyecto añade un capítulo y conserva los anteriores. Las decisi
 
 # Arquitectura
 
-Este capítulo describe la arquitectura objetivo. En la versión actual solo existen el módulo `core`, la línea de comandos y la documentación.
+Este capítulo describe la arquitectura objetivo. En la versión actual existen los módulos `core`, `data` y `eda`, la línea de comandos y la documentación.
 
 ## Vista general
 
@@ -80,7 +80,7 @@ El verde identifica los datos; el naranja, la modelización; y el azul, el consu
 
 ## Dependencias entre módulos
 
-El módulo destacado es el único implementado hasta ahora. Cada flecha significa «puede importar a».
+Los módulos destacados son los implementados hasta ahora. Cada flecha significa «puede importar a».
 
 ![Dependencias permitidas entre módulos](diagrams/modules.png)
 
@@ -88,6 +88,7 @@ El módulo destacado es el único implementado hasta ahora. Cada flecha signific
 |-------------|---------------------------------------------------|------|
 | `core` | Configuración, logging y excepciones | 0 |
 | `data` | Ingesta, esquemas, validación y acceso a datos | 1-2 |
+| `eda` | Mediciones, figuras e informes del análisis exploratorio | 1 |
 | `features` | Variables calculadas solo con el pasado | 3 |
 | `models` | Entrenamiento, evaluación, umbrales y costes | 4-5 |
 | `explain` | SHAP, fairness y análisis de errores | 6 |
@@ -119,16 +120,16 @@ Tecnologías descartadas por ahora:
 
 ## Riesgos técnicos
 
-Las afirmaciones sobre los datasets son conocimiento previo y se verificarán en la FASE 1.
+La última columna indica qué ha confirmado la FASE 1.
 
-| Riesgo | Consecuencia | Mitigación prevista |
-|------------------------|------------------------|------------------------------|
-| IEEE-CIS no identifica al cliente | No hay historial directo | Entidad aproximada, documentada como hipótesis |
-| Las etiquetas se conocen con retraso | Leakage si se usan como si fueran inmediatas | Excluir el historial de fraude reciente y probarlo |
-| El test de Kaggle no tiene etiquetas | No sirve para evaluar | Partición temporal dentro de train |
-| Variables anonimizadas | Explicaciones menos útiles | Separar lo interpretable de lo opaco |
-| Sin atributos protegidos | No se puede demostrar equidad | Análisis por segmentos, con sus límites |
-| Sin costes reales | Conclusiones económicas condicionadas | Escenarios y análisis de sensibilidad |
+| Riesgo | Consecuencia | Mitigación prevista | FASE 1 |
+|--------------------|--------------------|-------------------------|------------|
+| IEEE-CIS no identifica al cliente | No hay historial directo | Entidad aproximada, documentada como hipótesis | Confirmado |
+| Las etiquetas se conocen con retraso | Leakage si se usan como si fueran inmediatas | Excluir el historial de fraude reciente y probarlo | Efecto medido; causa abierta |
+| El test de Kaggle no tiene etiquetas | No sirve para evaluar | Partición temporal dentro de train | Confirmado |
+| Variables anonimizadas | Explicaciones menos útiles | Separar lo interpretable de lo opaco | Confirmado |
+| Sin atributos protegidos | No se puede demostrar equidad | Análisis por segmentos, con sus límites | Confirmado |
+| Sin costes reales | Conclusiones económicas condicionadas | Escenarios y análisis de sensibilidad | Confirmado |
 
 # FASE 0: Inicialización y arquitectura
 
@@ -295,24 +296,236 @@ La FASE 1 utilizará `data_dir` para localizar los datasets, `random_seed` para 
 
 **¿Qué aporta validar la configuración al arrancar?** Traslada el fallo al momento más barato: el inicio, en lugar de la tercera hora de un entrenamiento.
 
+# FASE 1: Adquisición y análisis exploratorio
+
+## Qué construimos y por qué
+
+Esta fase responde a una pregunta previa a cualquier modelo: **¿son estos datos adecuados para detectar fraude, y qué precauciones exigen?** Se entregan una ingesta validada, un informe de calidad, un diccionario de datos, un notebook y nueve figuras.
+
+**Problema que resuelve.** La mayoría de los errores graves en modelos de fraude no están en el algoritmo, sino en los datos: archivos incompletos, etiquetas mal entendidas o variables que en producción no existirían. Detectarlos ahora evita métricas excelentes que luego no se cumplen.
+
+## Alternativas y decisiones
+
+| Decisión | Alternativas | Motivo |
+|------------------------|------------------------|------------------------------------------|
+| DuckDB para leer los CSV | pandas, Polars | Convierte archivos mayores de 600 MB sin cargarlos enteros en memoria |
+| Tipos declarados | Inferirlos | Un dato malformado da error en vez de cambiar el tipo de la columna |
+| Pandera para el significado | Solo SQL, Great Expectations | Reglas legibles y probadas junto al código |
+| Mediciones en el paquete | Todo en el notebook | Se pueden probar y reutilizar |
+| Análisis propio | Informes automáticos | Con más de 400 columnas generan mucho volumen y ninguna conclusión |
+
+## Archivos principales
+
+| Archivo | Función |
+|-----------------------------------|---------------------------------------------|
+| `src/bankguard/data/catalog.py` | Declara tablas, columnas, tipos y filas esperadas |
+| `src/bankguard/data/contracts.py` | Reglas de significado: claves, rangos y categorías |
+| `src/bankguard/data/ingest.py` | Convierte los CSV en Parquet validado |
+| `src/bankguard/data/store.py` | Abre los datos validados para consultarlos |
+| `src/bankguard/eda/profiling.py` | Mediciones; devuelve datos, nunca texto |
+| `src/bankguard/eda/figures.py` | Figuras |
+| `src/bankguard/eda/report.py` | Genera informes, diccionario y cifras |
+| `notebooks/01_ieee_cis_eda.ipynb` | Razonamiento y conclusiones |
+
+## Cómo funciona la ingesta
+
+`bankguard ingest` recibe los cuatro CSV y produce cuatro archivos Parquet y un manifiesto. Trabaja en este orden:
+
+1. Comprueba que están todos los archivos y calcula su huella SHA-256.
+2. Si las huellas y el catálogo no han cambiado, termina sin repetir el trabajo.
+3. Compara la cabecera con el catálogo: nombres y orden.
+4. Convierte con tipos estrictos en una carpeta temporal.
+5. Valida el contrato de cada tabla y las relaciones entre ellas.
+6. Solo entonces sustituye los datos anteriores y escribe el manifiesto.
+
+El manifiesto se escribe al final a propósito: si el proceso se interrumpe, su ausencia obliga a repetirlo. Un fallo nunca deja datos a medias ni estropea los anteriores.
+
+**Transformaciones.** Son deliberadamente mínimas: tipos y nombres. No se eliminan filas, no se rellenan ausentes y no se recortan valores extremos, porque esas decisiones dependen del modelo y corresponden a la FASE 3. La única corrección es que `test_identity` nombra sus columnas `id-01` y el resto, `id_01`.
+
+**Errores.** `DataError` indica qué archivo falla, qué regla se incumple y en cuántas filas.
+
+El resultado ocupa 105 MB, frente a los 1.349 MB de los CSV.
+
+## Qué contienen los datos
+
+| | Train | Test |
+|----------------------------|------------------|------------------|
+| Operaciones | 590.540 | 506.691 |
+| Con datos de identidad | 144.233 | 141.907 |
+| Días cubiertos | 182 | 183 |
+| Etiqueta de fraude | Sí | No |
+
+Entre ambos periodos hay 30 días. El test no tiene etiqueta, así que toda evaluación propia saldrá de train.
+
+Las tablas se relacionan por `TransactionID`: cada operación tiene como máximo una fila de identidad y ninguna identidad queda huérfana. La cobertura es parcial, del 24,4 %.
+
+El significado oficial de muchas columnas no se ha podido contrastar, porque la página de Kaggle requiere sesión. Por eso el diccionario distingue entre lo comprobado en los datos y lo atribuido por la descripción pública habitual.
+
+## Calidad
+
+| Hallazgo | Medida | Tratamiento |
+|--------------------------------|------------------|----------------------------|
+| Columnas de operaciones con más de la mitad ausente | 174 de 394 | Tratar la ausencia como información |
+| Variables V que faltan en bloque | 15 bloques exactos | Estudiarlas por bloques |
+| Filas idénticas salvo la clave | 3 | Conservar |
+| Grupos repetidos salvo fecha y etiqueta | 1.215 | No repartirlos al azar entre particiones |
+| Grupos con etiqueta contradictoria | 17 | Aceptar como ruido |
+| Filas con diferencias de días negativas | 27 | Revisar en la FASE 3 |
+
+Que las variables V falten en bloques exactos sugiere que cada bloque procede de un mismo cálculo. También hay cambios entre periodos: `D13` pierde 13,9 puntos de ausencia en test y `D4`, 13,4. Un modelo que se apoye en esa ausencia puede degradarse.
+
+![Valores ausentes en train y test, en las columnas de negocio con más de un 5 %](figures/eda/missing_train_test.png)
+
+## Desbalanceo e importes
+
+Hay 20.663 fraudes, el 3,5 % de las operaciones: unas 28 legítimas por cada fraude. En dinero suponen el 3,9 %.
+
+![Tasa de fraude por decil de importe y parte del importe defraudado. Línea gris: tasa media](figures/eda/amount_deciles.png)
+
+**Dos problemas distintos.** El 10 % de operaciones de menor importe tiene la tasa más alta, un 5,6 %, pero solo aporta el 1,8 % del dinero defraudado. El 10 % de mayor importe concentra el 54,4 %. Un modelo que maximice el número de fraudes detectados y otro que minimice las pérdidas no elegirán las mismas alertas.
+
+Los importes bajos con mucha tasa son compatibles con pruebas de tarjetas robadas, pero es una hipótesis que los datos no confirman.
+
+## Segmentos
+
+![Tasa de fraude por segmento, con intervalo del 95 %. Línea gris: tasa media](figures/eda/fraud_by_segment.png)
+
+El producto C tiene una tasa del 11,7 %, frente al 2,0 % del producto W. El crédito alcanza el 6,7 % y el débito, el 2,4 %.
+
+**Son asociaciones, no causas, y se solapan.** El producto W no tiene nunca datos de identidad, de modo que «sin identidad» y «producto W» miden en buena parte lo mismo.
+
+Los intervalos son de Wilson, adecuados para proporciones pequeñas. Suponen operaciones independientes; como un mismo cliente repite, la incertidumbre real es mayor que la dibujada.
+
+## Tiempo
+
+`TransactionDT` cuenta segundos desde una fecha que no se publica. Aun así, `D9` multiplicado por 24 coincide con la hora calculada en las 74.926 filas que tienen ese dato. Es decir, la hora calculada es la misma que usó el proveedor en sus propias variables, así que se puede utilizar. La zona horaria sigue siendo desconocida.
+
+![Operaciones y tasa de fraude por hora](figures/eda/fraud_by_hour.png)
+
+La tasa va del 2,3 % a las 13 h al 10,6 % a las 7 h, cuando apenas hay volumen. Por semanas oscila entre el 1,9 % y el 5,1 %, lo que descarta validar con particiones aleatorias.
+
+## El hallazgo crítico: fraude después del fraude
+
+No hay identificador de cliente. Como aproximación se combinan la tarjeta (`card1`), la dirección (`addr1`) y el día de inicio que se deduce de `D1`:
+
+```sql
+card1 || '|' || coalesce(addr1, '?') || '|' || (TransactionDT // 86400 - D1)
+```
+
+Si `D1` cuenta los días desde la primera operación, la resta es constante para cada cliente. Resultan 217.020 entidades, de las que 8.084 tienen algún fraude.
+
+![Tasa de fraude según el tiempo desde el último fraude etiquetado de la misma entidad](figures/eda/fraud_after_fraud.png)
+
+Sin fraude previo, la tasa es del 1,4 %. Si hubo uno entre uno y siete días antes, sube al 67,1 %. Agrupando solo por `card1`, la tasa de ese mismo intervalo es del 3,5 %, lo que indica que la entidad aísla mucho mejor a cada cliente.
+
+Hay dos explicaciones, que estos datos no permiten separar:
+
+1. **Conducta:** el defraudador repite hasta que se bloquea la tarjeta.
+2. **Etiquetado:** al confirmarse un fraude, se marcaron también operaciones posteriores de la misma cuenta.
+
+La consecuencia es la misma: **una variable como «tuvo un fraude antes» sería *leakage***. En producción la etiqueta llega tarde, a menudo semanas después, cuando el cliente reclama. El ADR 0005 propone las reglas que se decidirán al empezar la FASE 3.
+
+## Señal y redundancia
+
+![Las 20 variables numéricas que mejor ordenan el fraude por sí solas](figures/eda/strongest_columns.png)
+
+El AUC de una variable es la probabilidad de que un fraude tenga un valor mayor que una operación legítima. Un 0,5 no aporta nada y tanto 0,75 como 0,25 son informativos: solo cambia el sentido. `D5` llega a 0,25 y `V258` a 0,75, aunque esta última solo existe en el 22 % de las filas.
+
+**No es una estimación del rendimiento de un modelo.** Se mide sobre los mismos datos, variable a variable y solo donde hay dato.
+
+Hay mucha redundancia: 111 de las 339 variables V tienen una correlación mayor de 0,95 con otra anterior.
+
+![Correlación absoluta entre las variables V. En gris, pares sin datos suficientes](figures/eda/vesta_correlation.png)
+
+## Qué variables se pueden utilizar
+
+| Grupo | Uso previsto | Precaución |
+|------------------------|------------------------|--------------------------------|
+| Importe, producto, tarjeta, email | Sí | Categorías nuevas en el futuro |
+| Hora y día relativo | Sí | Zona horaria desconocida |
+| Recuentos C y diferencias D | Sí | Significado atribuido; D cambia con el tiempo |
+| Variables V | Tras reducir redundancia | Difíciles de explicar |
+| Identidad y dispositivo | Sí | Solo en el 24,4 % de las operaciones |
+| `TransactionID` y `TransactionDT` en bruto | No | Memorizarían el periodo |
+| Etiquetas pasadas | No sin simular retraso | *Leakage* |
+
+## Conclusiones para el negocio
+
+1. **Los datos sirven para el objetivo:** hay volumen, fraude suficiente y señal.
+2. **Conviene priorizar por pérdida esperada,** no solo por probabilidad: una de cada diez operaciones reúne más de la mitad del dinero defraudado.
+3. **El riesgo se concentra** en el producto C, el crédito y las horas de poco volumen. Son buenos candidatos para una revisión reforzada, no para un bloqueo automático.
+4. **Actuar pronto tras el primer fraude importa:** el 78,1 % de los fraudes pertenece a entidades con más de uno. Si se debe a la conducta, bloquear la tarjeta evitaría parte; si se debe al etiquetado, no. Este dataset no permite cuantificar ese ahorro.
+
+## Calidad y tests
+
+| Qué se prueba | Cómo |
+|----------------------------------|---------------------------------------------|
+| Ingesta | Datos artificiales con todas las columnas y nueve tipos de error |
+| Conservación de los datos anteriores | Se comparan byte a byte tras cada fallo |
+| Mediciones | Casos resueltos a mano y comparación con la definición |
+| Solo se mira al pasado | Secuencia de operaciones con resultado conocido |
+| Informe | Dos ejecuciones producen archivos idénticos |
+| Cifras publicadas | Este documento debe citar las del último informe; volumen, importes y fraude posterior se recalculan con los datos reales |
+
+Resultado: 71 tests superados, 0 fallidos, con una cobertura del 99 %. Ruff y mypy estricto no muestran incidencias.
+
+## Problemas encontrados y soluciones
+
+| Problema | Solución |
+|-------------------------------------|---------------------------------------|
+| El disco solo tenía 2,5 GB libres | Enlaces duros en lugar de copiar los CSV, y Parquet comprimido |
+| Inferir los tipos no terminaba en 200 s | Tipos declarados: la ingesta completa tarda unos 50 s |
+| Contar valores distintos agotaba la memoria | Cálculo por grupos de columnas |
+| El análisis tardaba más de tres minutos | Se reescribieron dos mediciones: ahora, alrededor de uno |
+| Dos ejecuciones podían diferir en el último decimal o en el orden de los empates | Sumas en decimal exacto y desempate fijo |
+| `test_identity` usa otros nombres de columna | Normalización en la ingesta |
+
+## Limitaciones
+
+- La entidad es una hipótesis: puede unir a personas distintas o separar a una misma.
+- No se ha verificado cómo se asignaron las etiquetas ni el significado oficial de muchas variables.
+- El AUC por variable no detecta interacciones ni relaciones que suban y bajen.
+- El dataset de ULB, previsto como referencia independiente, no se ha descargado todavía. PaySim, opcional, tampoco.
+
+## Conexión con las siguientes fases
+
+La FASE 2 cargará en PostgreSQL las columnas de negocio desde el Parquet validado y comprobará que recuentos e importes coinciden. La FASE 3 partirá de las reglas del ADR 0005, y la FASE 4, de la validación temporal.
+
+## Preguntas de entrevista
+
+**¿Por qué no usas *accuracy*?** Porque un modelo que nunca alertara acertaría el 96,5 % de las veces sin detectar ningún fraude.
+
+**¿Cómo sabes que no hay leakage?** En esta fase todavía no hay modelo. Lo que he hecho es localizar la fuente más peligrosa, el historial de fraude del cliente, y medir cuánto parecería saber. La prueba formal será alterar el futuro y comprobar que las variables no cambian.
+
+**¿Por qué no has eliminado los valores extremos?** Porque en fraude un importe extremo puede ser justo lo que se busca. Los modelos de árboles los toleran y para los lineales basta una transformación logarítmica.
+
+**¿Se puede confiar en tu identificador de cliente?** Solo como aproximación. Lo respalda que separa mucho mejor el riesgo que la tarjeta sola, pero no hay forma de verificarlo con estos datos.
+
 # Conclusiones
 
-La FASE 0 deja un proyecto que se instala con un comando, valida su configuración, comprueba su calidad y genera su documentación. Todavía no demuestra nada sobre la detección de fraude.
+El proyecto se instala con un comando, valida sus datos y genera su documentación. La FASE 1 confirma que IEEE-CIS es adecuado: hay volumen, fraude suficiente y señal.
 
-La principal incertidumbre está en los datos: si permiten aproximar el comportamiento de un cliente y qué parte de sus variables se puede interpretar. Resolverla es el propósito de la FASE 1.
+También fija las condiciones de lo que sigue: validación temporal, ninguna variable basada en etiquetas recientes y evaluación en casos y en dinero. Todavía no hay modelos, así que nada de lo anterior demuestra capacidad de detección.
+
+La principal incertidumbre es si el cliente aproximado permite construir variables de comportamiento útiles sin introducir *leakage*. Resolverla es el propósito de la FASE 3.
 
 # Glosario técnico
 
 | Término | Definición |
 |----------------------|--------------------------------------------------------------|
 | ADR | *Architecture Decision Record*: registro breve de una decisión, su contexto y sus consecuencias |
+| AUC de una variable | Probabilidad de que un fraude tenga un valor mayor que una operación legítima |
 | Calibración | Grado en que una probabilidad predicha coincide con la frecuencia real |
+| Contrato de datos | Reglas que una tabla debe cumplir para poder utilizarse |
 | Data drift | Cambio en la distribución de las variables de entrada |
 | Data leakage | Uso en el entrenamiento de información que no existiría al predecir |
 | dbt | Herramienta que organiza transformaciones SQL con dependencias y tests |
+| Entidad | Aproximación a un cliente construida con varias columnas |
 | Falso negativo | Fraude que el sistema no detecta |
 | Falso positivo | Operación legítima señalada como sospechosa |
+| Intervalo de Wilson | Intervalo de confianza para proporciones, fiable con tasas bajas |
 | Lock file | Archivo con la versión exacta de cada dependencia |
+| Manifiesto | Registro del origen, la huella y el tamaño de unos datos |
 | Mart | Tabla final, preparada para un uso de negocio |
 | Monolito modular | Una sola aplicación dividida en módulos con fronteras claras |
 | Parquet | Formato de archivo columnar, comprimido y con tipos |
@@ -329,6 +542,7 @@ La principal incertidumbre está en los datos: si permiten aproximar el comporta
 - IEEE-CIS Fraud Detection: <https://www.kaggle.com/competitions/ieee-fraud-detection/data>
 - Credit Card Fraud Detection: <https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud>
 - PaySim: <https://www.kaggle.com/datasets/ealaxi/paysim1>
+- P. Grover et al., *Fraud Dataset Benchmark and Applications*, sobre el origen de IEEE-CIS: <https://arxiv.org/abs/2208.14417>
 - Documentación de uv: <https://docs.astral.sh/uv/>
 - Documentación de pydantic-settings: <https://docs.pydantic.dev/latest/concepts/pydantic_settings/>
 - Documentación de Typst: <https://typst.app/docs/>

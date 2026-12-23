@@ -10,7 +10,8 @@ flowchart TB
     MON --> DATA
     EXPLAIN --> MODELS
     MODELS --> FEATURES["features"]
+    EDA["eda"] --> DATA
     FEATURES --> DATA
     DATA --> CORE["core: config, logging, errores"]
     classDef done fill:#dbe7f3,stroke:#1f4e79,stroke-width:3px
-    class CORE done
+    class CORE,DATA,EDA done

@@ -72,6 +72,16 @@ class Settings(BaseSettings):
             object.__setattr__(self, name, self.project_root / getattr(self, name))
         return self
 
+    @property
+    def raw_dir(self) -> Path:
+        """Original files, exactly as downloaded."""
+        return self.data_dir / "raw"
+
+    @property
+    def interim_dir(self) -> Path:
+        """Typed and validated Parquet files."""
+        return self.data_dir / "interim"
+
     @classmethod
     def settings_customise_sources(
         cls,
