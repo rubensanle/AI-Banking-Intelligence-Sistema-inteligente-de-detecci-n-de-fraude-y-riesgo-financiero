@@ -12,7 +12,7 @@ from typing import Self
 import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
-from sklearn.impute import SimpleImputer
+from sklearn.impute import MissingIndicator, SimpleImputer
 from sklearn.pipeline import Pipeline, make_pipeline
 from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, OrdinalEncoder, StandardScaler
 
@@ -110,11 +110,13 @@ def linear_transformer(selection: Selection) -> ColumnTransformer:
     """Prepare the features for a linear model.
 
     The logarithm tames amounts and counts. A missing number becomes the median, and
-    an extra column keeps the fact that it was missing, which is informative here.
+    an extra column keeps the fact that it was missing, which is informative here. That
+    mark is not scaled: a column that is almost never missing has a tiny deviation, and one
+    bad day would turn its marks into values hundreds of times larger than the rest.
     """
     numeric: Pipeline = make_pipeline(
         FunctionTransformer(_signed_log, feature_names_out="one-to-one"),
-        SimpleImputer(strategy="median", add_indicator=True),
+        SimpleImputer(strategy="median"),
         StandardScaler(),
     )
     encoder = OneHotEncoder(
@@ -126,6 +128,7 @@ def linear_transformer(selection: Selection) -> ColumnTransformer:
     return ColumnTransformer(
         [
             ("numeric", numeric, list(selection.numeric)),
+            ("missing", MissingIndicator(error_on_new=False), list(selection.numeric)),
             ("categorical", encoder, list(selection.categorical)),
         ],
         verbose_feature_names_out=False,

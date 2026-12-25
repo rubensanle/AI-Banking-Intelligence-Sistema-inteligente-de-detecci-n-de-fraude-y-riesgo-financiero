@@ -81,6 +81,30 @@ def feature_report(settings: Settings) -> None:
         print(path.relative_to(settings.project_root))
 
 
+def train_baselines(settings: Settings, *, force: bool) -> None:
+    """Train the reference models and keep their predictions."""
+    from bankguard.data.catalog import IEEE_CIS
+    from bankguard.models.baselines import train
+
+    manifest = train(
+        settings.processed_dir / IEEE_CIS.name,
+        settings.project_root,
+        settings.artifacts_dir / "baselines",
+        seed=settings.random_seed,
+        force=force,
+    )
+    for run in manifest["runs"]:
+        print(f"{run['experiment']:<28} {run['fold']:<11} {run['seconds']:>6} s")
+
+
+def baseline_report(settings: Settings) -> None:
+    """Evaluate the reference models and regenerate their report and figures."""
+    from bankguard.eda.baseline_report import build_report
+
+    for path in build_report(settings):
+        print(path.relative_to(settings.project_root))
+
+
 def init_env() -> None:
     """Create ``.env``, or complete it with the passwords it lacks."""
     names = create_env_file(find_project_root())
@@ -136,6 +160,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     features_parser = commands.add_parser("features", help="calculate the features of the models")
     features_parser.add_argument("--force", action="store_true", help="rebuild unchanged data")
     commands.add_parser("feature-report", help="measure, select and document the features")
+    train_parser = commands.add_parser("train-baselines", help="train the reference models")
+    train_parser.add_argument("--force", action="store_true", help="train again without changes")
+    commands.add_parser("baseline-report", help="evaluate and document the reference models")
     commands.add_parser("init-env", help="create .env with random passwords")
     load_parser = commands.add_parser("load", help="load the Parquet files into PostgreSQL")
     load_parser.add_argument("--force", action="store_true", help="reload unchanged data")
@@ -163,6 +190,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             build_features(settings, force=arguments.force)
         elif arguments.command == "feature-report":
             feature_report(settings)
+        elif arguments.command == "train-baselines":
+            train_baselines(settings, force=arguments.force)
+        elif arguments.command == "baseline-report":
+            baseline_report(settings)
         elif arguments.command == "load":
             load_warehouse(settings, force=arguments.force)
         elif arguments.command == "transform":

@@ -2,9 +2,9 @@
 title: "BANKGUARD AI"
 subtitle: "Plataforma end-to-end de detección de fraude y análisis bancario"
 author: "rubensanle"
-version: "0.4.0"
-status: "FASE 3: ingeniería de variables"
-date: "23 de diciembre de 2026"
+version: "0.5.0"
+status: "FASE 4: modelos de referencia"
+date: "25 de diciembre de 2026"
 disclaimer: "Proyecto educativo y de portfolio basado en datasets públicos. No es una solución bancaria certificada y no debe utilizarse para tomar decisiones sobre clientes reales."
 ---
 
@@ -63,7 +63,7 @@ Cada fase del proyecto añade un capítulo y conserva los anteriores. Las decisi
 
 # Arquitectura
 
-Este capítulo describe la arquitectura objetivo. En la versión actual existen los módulos `core`, `data`, `eda`, `features` y `warehouse`, la línea de comandos y la documentación.
+Este capítulo describe la arquitectura objetivo. En la versión actual existen los módulos `core`, `data`, `eda`, `features`, `models` y `warehouse`, la línea de comandos y la documentación.
 
 ## Vista general
 
@@ -863,15 +863,194 @@ La FASE 4 entrenará modelos con estas particiones y los comparará con las regl
 
 **¿Qué diferencia hay entre relevancia y estabilidad?** Una variable puede separar muy bien el fraude este mes y no servir el siguiente. Hay que exigir las dos cosas.
 
+# FASE 4: Modelos de referencia
+
+## Qué construimos y por qué
+
+Esta fase entrena los primeros cuatro modelos y, sobre todo, fija **cómo se comparan**. Sin una referencia fiable no se puede saber si un modelo más complejo merece la pena.
+
+**Problema que resuelve.** El equipo de fraude no puede revisar todo. Necesita que las operaciones más sospechosas aparezcan primero, y saber cuántos fraudes encontrará con el tiempo que tiene.
+
+## Alternativas y decisiones
+
+| Decisión | Alternativas | Motivo |
+|------------------------|------------------------|------------------------------------------|
+| Periodos sucesivos | Validación cruzada aleatoria | El modelo predecirá el futuro, no un pasado mezclado |
+| PR-AUC | Exactitud, ROC-AUC | Se centra en la clase rara; el ROC-AUC queda como apoyo |
+| Capacidad diaria | Umbral de 0,5 | Refleja cómo trabaja un equipo de revisión |
+| Ajustes fijos | Optimizar ya | Una referencia no debe llevar ventaja oculta |
+| Pesos y submuestreo | SMOTE | Solo usan operaciones reales |
+| JSON versionado | MLflow | Son 30 entrenamientos y caben en un archivo; MLflow llegará en la FASE 5 |
+
+El ADR 0008 desarrolla estas decisiones.
+
+## Archivos principales
+
+| Archivo | Función |
+|--------------------------------------|------------------------------------------|
+| `src/bankguard/models/validation.py` | Define los periodos y carga los datos permitidos |
+| `src/bankguard/models/baselines.py` | Modelos, experimentos y entrenamiento |
+| `src/bankguard/models/metrics.py` | Métricas, umbrales, capacidad diaria e intervalos |
+| `src/bankguard/models/rules.py` | Las reglas de la FASE 2, para compararlas sin PostgreSQL |
+| `src/bankguard/models/evaluate.py` | Comparación, desbalanceo y estudio de errores |
+| `src/bankguard/eda/baseline_report.py` | Genera informe y figuras |
+
+`bankguard train-baselines` entrena y guarda modelos y puntuaciones en `artifacts/`, que Git ignora. `bankguard baseline-report` los evalúa sin volver a entrenar.
+
+## Cómo se valida
+
+| Periodo | Aprende (semanas) | Se juzga (semanas) | Tasa de fraude |
+|----------------|-------------------|-------------------|--------------|
+| 1 | 0-7 | 9-11 | 4,0 % |
+| 2 | 0-10 | 12-14 | 3,5 % |
+| 3 | 0-13 | 15-17 | 4,3 % |
+| Validación | 0-17 | 19-21 | 3,4 % |
+
+- Entre aprender y juzgar siempre queda **una semana de separación**.
+- Medianas, escalas y categorías se aprenden **solo con el periodo de aprendizaje**. Van dentro del mismo `Pipeline` que el modelo, y así no se pueden ajustar con otros datos por descuido.
+- **Ningún modelo ha visto la partición de prueba.** Se usará una sola vez, con el modelo final.
+
+## Los cuatro modelos
+
+| Modelo | Cómo decide | Datos que recibe |
+|--------------------|--------------------------------------|------------------------------|
+| Regresión logística | Suma ponderada de las variables | Logaritmos, escala, ausentes marcados |
+| Random Forest | Promedia 200 árboles independientes | Valores originales |
+| LightGBM | Encadena 300 árboles; cada uno corrige a los anteriores | Valores originales |
+| XGBoost | La misma idea, con otra forma de hacer crecer los árboles | Valores originales |
+
+La regresión es el listón mínimo: sencilla y fácil de explicar. Si los árboles no la superaran con claridad, no se justificarían.
+
+## Resultados
+
+| Modelo | 1 | 2 | 3 | Validación | Intervalo 95 % | ROC-AUC |
+|--------------------|-------|-------|-------|----------|----------------|--------|
+| Regresión logística | 0,518 | 0,427 | 0,558 | 0,439 | 0,392 a 0,485 | 0,856 |
+| Random Forest | 0,576 | 0,484 | 0,585 | 0,471 | 0,420 a 0,521 | 0,896 |
+| LightGBM | 0,603 | 0,523 | 0,621 | 0,522 | 0,473 a 0,566 | 0,904 |
+| XGBoost | 0,590 | 0,516 | 0,609 | 0,514 | 0,469 a 0,559 | 0,900 |
+
+Las cifras son PR-AUC. Ordenar al azar daría 0,034 en validación, su tasa de fraude.
+
+1. **LightGBM es el mejor en los cuatro periodos.** Su ventaja sobre XGBoost es mínima y podría desaparecer con otros ajustes: ambos pasan a la FASE 5.
+2. **El orden de los modelos no cambia nunca,** aunque el nivel sí. El periodo influye tanto como el algoritmo, y por eso un único resultado engaña.
+
+![Precisión y fraudes detectados en validación. En gris, los otros modelos](figures/models/precision_recall.png)
+
+## Qué significa para el equipo
+
+Cada día se revisan las operaciones con mayor puntuación. Con LightGBM en validación:
+
+| Alertas al día | Precisión | Fraudes detectados | Importe detectado |
+|----------------|-----------|--------------------|-------------------|
+| 50 | 67,9 % | 36,5 % | 31,6 % |
+| 100 | 46,5 % | 50,0 % | 47,1 % |
+| 200 | 30,1 % | 64,8 % | 65,9 % |
+
+![Matrices de confusión con 100 alertas diarias](figures/models/confusion.png)
+
+**Frente a las reglas de la FASE 2.** En estas mismas semanas, las reglas generan 12.434 alertas, con una precisión del 8,3 %, y detectan el 53,0 % de los fraudes. Con las mismas alertas, LightGBM detecta el 84,1 %. O, visto de otro modo, con 200 al día (4.200 en total, un tercio) detecta un importe similar al de las reglas.
+
+**Con un umbral fijo.** El umbral con mejor F1 se aprende en el periodo 3 y se aplica a validación:
+
+| Modelo | Umbral | Alertas | Precisión | Fraudes detectados | Falsos positivos | F1 |
+|--------------------|---------|---------|-----------|-----------|-----------|-------|
+| Regresión logística | 0,221 | 1.474 | 51,7 % | 39,0 % | 1,3 % | 0,445 |
+| Random Forest | 0,189 | 1.527 | 52,3 % | 40,9 % | 1,3 % | 0,459 |
+| LightGBM | 0,198 | 1.446 | 58,8 % | 43,5 % | 1,1 % | 0,500 |
+| XGBoost | 0,179 | 1.599 | 55,9 % | 45,8 % | 1,3 % | 0,503 |
+
+Con este criterio, XGBoost y LightGBM quedan prácticamente empatados.
+
+## El efecto del desbalanceo
+
+Es habitual «equilibrar» las clases antes de entrenar. Aquí se compararon dos formas:
+
+| LightGBM en validación | PR-AUC | Puntuación media | Alertas con umbral 0,5 | Precisión |
+|------------------------------|--------|------------------|------------------|-----------|
+| Sin tratar | 0,522 | 3,0 % | 711 | 84,5 % |
+| Pesos | 0,491 | 21,6 % | 6.248 | 21,7 % |
+| Submuestreo | 0,504 | 8,8 % | 1.691 | 52,2 % |
+
+**Equilibrar no mejora el orden; en casi todos los casos lo empeora.** Lo que hace es inflar las puntuaciones: con pesos, la media es del 21,6 % cuando el fraude real es del 3,4 %. Detecta más con el umbral de 0,5, pero eso mismo se consigue bajando el umbral del modelo original, sin estropear sus probabilidades.
+
+El submuestreo sí tiene una utilidad: entrena en menos de la mitad del tiempo a cambio de una pérdida moderada. La FASE 5 puede aprovecharlo para explorar ajustes.
+
+## Qué errores comete
+
+Estudio de LightGBM con 100 alertas diarias:
+
+![Fraudes detectados en cada grupo](figures/models/errors.png)
+
+- **El producto W es el punto débil.** Reúne la mitad de los fraudes y solo se detecta el 26,3 %, frente al 77,7 % del producto C. Coincide con la ausencia de datos del dispositivo: sin ellos se detecta el 27,1 %; con ellos, el 74,3 %.
+- **Cambiar de algoritmo no lo arregla.** El 41 % de los fraudes (804) no los detecta ninguno de los cuatro modelos. Apunta a que falta información, más que complejidad.
+- **El modelo no aprovecha a los reincidentes.** Los clientes aproximados con fraude en el entrenamiento suman 1.074 operaciones, de las que 557 son fraude, pero solo se detecta el 36,8 %. Es el precio de no usar el historial de fraude (ADR 0005). En un banco, un bloqueo de tarjeta cubriría ese caso; aquí no se puede evaluar bien, porque no se sabe cuándo se confirmó cada fraude.
+
+## Los primeros 30 días
+
+La FASE 3 dejó pendiente si excluir las operaciones con historial incompleto. **Se conservan.** Sin ellas, LightGBM baja en los periodos 2 y 3 (de 0,523 a 0,509 y de 0,621 a 0,598) y en validación la diferencia no se distingue del azar.
+
+## Calidad y tests
+
+| Qué se prueba | Cómo |
+|----------------------------------|---------------------------------------------|
+| Que el futuro no influye | Se alteran variables y etiquetas posteriores y el modelo no cambia |
+| Que el umbral no hace trampa | Se cambian las etiquetas de validación y el umbral es el mismo |
+| Que las métricas son correctas | Comparación con scikit-learn y ejemplos resueltos a mano |
+| Que es reproducible | Entrenar otra vez da puntuaciones idénticas, también desde una instalación limpia con los datos reales (LightGBM y regresión) |
+| Que las reglas son las mismas | Marcan exactamente las mismas operaciones que dbt en PostgreSQL |
+| Los propios tests | Se introdujeron diez errores a propósito; los diez se detectaron |
+
+Resultado: 162 tests de Python superados, 0 fallidos, con una cobertura del 98 %.
+
+## Problemas encontrados y soluciones
+
+| Problema | Solución |
+|-------------------------------------|---------------------------------------|
+| La regresión logística no convergía por columnas casi repetidas | Doble precisión. Si un modelo no converge, el entrenamiento falla |
+| La regresión caía a 0,385 en el periodo 2 | Ver el apartado siguiente |
+| Random Forest variaba en los últimos decimales entre ejecuciones | Redondear las puntuaciones a diez decimales |
+
+**Un incidente en los datos.** El periodo 2 es más difícil para todos, pero la regresión caía mucho más que el resto. El día 90, el dato `card3` faltó en 813 de 3.353 operaciones, cuando solo había faltado 4 veces en todo el periodo de aprendizaje. Al escalar esa marca de ausencia, tan rara, se convertía en un número enorme y dominaba el resultado. Las marcas ya no se escalan, y la PR-AUC sube a 0,427. LightGBM también tuvo ese día un resultado bajo (0,372, frente a una mediana diaria de 0,506), aunque dentro de su variación habitual. Es un buen ejemplo de por qué la FASE 9 debe vigilar los datos de entrada, no solo el modelo: los días 159 y 160 ocurrió otra vez.
+
+## Limitaciones
+
+- Los ajustes no están optimizados. No se debe concluir que un algoritmo sea mejor que otro en general.
+- El tamaño de la muestra del bosque se redujo a la mitad por tiempo de entrenamiento, lo que puede perjudicarlo algo.
+- Los tres primeros periodos coinciden en parte con las semanas usadas para seleccionar variables.
+- Los intervalos remuestrean días. No recogen la variación entre entrenamientos ni que los fraudes de un cliente se repitan en días distintos, así que son algo estrechos.
+- La capacidad de 100 alertas diarias es un supuesto.
+- Validación ya ha servido para comparar modelos, así que deja de ser del todo independiente. El periodo de prueba, por su parte, sí formó parte del análisis descriptivo de las FASES 1 y 2.
+- Las columnas del proveedor siguen siendo opacas: si alguna mirase al futuro, estos resultados serían optimistas.
+- El dataset ULB, previsto para contrastar el desbalanceo con otros datos, no está disponible todavía.
+
+## Conexión con las siguientes fases
+
+La FASE 5 optimizará LightGBM y XGBoost, estudiará si sus puntuaciones son probabilidades fiables y elegirá el umbral con criterios económicos. Solo entonces se abrirá la partición de prueba.
+
+## Preguntas de entrevista
+
+**¿Por qué no presentas la exactitud?** Porque aprobar todo acertaría el 96,6 % de las veces sin detectar un solo fraude.
+
+**¿Por qué PR-AUC y no ROC-AUC?** Con tan poco fraude, el ROC-AUC parece bueno aunque la mayoría de las alertas sean falsas. La regresión tiene 0,856 de ROC-AUC y, aun así, más de la mitad de sus 100 alertas diarias son erróneas.
+
+**¿No deberías haber equilibrado las clases?** Lo probé. No mejora el orden y estropea las probabilidades. El desbalanceo se gestiona mejor con el umbral.
+
+**¿Cómo supiste que la caída de la regresión era un problema de datos?** Porque un modelo caía mucho más que los demás en un solo periodo. Miré en qué días se concentraban sus falsas alarmas y la mayoría eran de uno solo.
+
+**¿Qué harías para detectar más fraude en el producto W?** Conseguir más información antes que un modelo mayor: los cuatro algoritmos fallan en los mismos casos.
+
 # Conclusiones
 
 El proyecto se instala con un comando, valida sus datos y genera su documentación. La FASE 1 confirma que IEEE-CIS es adecuado: hay volumen, fraude suficiente y señal.
 
-También fija las condiciones de lo que sigue: validación temporal, ninguna variable basada en etiquetas recientes y evaluación en casos y en dinero. La FASE 2 añade un almacén analítico que se reconstruye con dos comandos y una referencia que superar: cuatro reglas que detectan el 56,80 % de los fraudes con una precisión del 8,19 %. Todavía no hay modelos, así que nada de lo anterior demuestra capacidad de predicción.
+También fija las condiciones de lo que sigue: validación temporal, ninguna variable basada en etiquetas recientes y evaluación en casos y en dinero. La FASE 2 añade un almacén analítico que se reconstruye con dos comandos y una referencia que superar: cuatro reglas que detectan el 56,80 % de los fraudes con una precisión del 8,19 %.
 
 La FASE 3 resuelve la duda que quedaba abierta: el cliente aproximado permite construir variables de comportamiento útiles sin *leakage*. Con datos básicos elevan la PR-AUC de 0,224 a 0,311, aunque no superan a las que ya calcula el proveedor.
 
-La principal incertidumbre pasa a ser esa dependencia: las columnas más potentes son también las que no se pueden explicar ni auditar.
+La FASE 4 confirma que un modelo aprende algo útil. LightGBM, sin optimizar, detecta la mitad de los fraudes con 100 revisiones diarias y supera con claridad a las reglas. También muestra dónde falla: en las operaciones sin datos del dispositivo, donde ningún algoritmo de los probados encuentra señal suficiente.
+
+Quedan dos incertidumbres. Las columnas más potentes son también las que no se pueden explicar ni auditar, y falta el examen final con la partición de prueba, que ningún modelo ha visto.
 
 # Glosario técnico
 
@@ -887,8 +1066,10 @@ La principal incertidumbre pasa a ser esa dependencia: las columnas más potente
 | dbt | Herramienta que organiza transformaciones SQL con dependencias y tests |
 | Dimensión | Tabla que describe algo por lo que se filtra: día, tarjeta, dispositivo |
 | Entidad | Aproximación a un cliente construida con varias columnas |
+| F1 | Media armónica de precisión y fraudes detectados |
 | Falso negativo | Fraude que el sistema no detecta |
 | Falso positivo | Operación legítima señalada como sospechosa |
+| Gradient boosting | Suma de árboles en la que cada uno corrige los errores de los anteriores |
 | Hechos | Tabla con una fila por suceso; aquí, por operación |
 | Índice parcial | Índice que solo incluye las filas que cumplen una condición |
 | Índice de estabilidad de población (PSI) | Medida de cuánto cambia el reparto de una variable entre dos periodos |
@@ -896,6 +1077,7 @@ La principal incertidumbre pasa a ser esa dependencia: las columnas más potente
 | Lock file | Archivo con la versión exacta de cada dependencia |
 | Manifiesto | Registro del origen, la huella y el tamaño de unos datos |
 | Lift | Tasa de fraude de un grupo dividida entre la tasa global |
+| Matriz de confusión | Recuento de aciertos y errores según lo predicho y lo ocurrido |
 | Mart | Tabla final, preparada para un uso de negocio |
 | Monolito modular | Una sola aplicación dividida en módulos con fronteras claras |
 | Parquet | Formato de archivo columnar, comprimido y con tipos |
@@ -906,6 +1088,7 @@ La principal incertidumbre pasa a ser esa dependencia: las columnas más potente
 | Prediction drift | Cambio en la distribución de las predicciones |
 | Recall@K | Proporción del fraude total contenida en las K operaciones de mayor riesgo |
 | SHAP | Método que reparte una predicción entre las variables que la producen |
+| Submuestreo | Entrenar con todos los fraudes y solo una parte de las operaciones legítimas |
 | Training-serving skew | Diferencia entre las variables usadas al entrenar y al predecir |
 | Ventana temporal | Periodo anterior a cada operación sobre el que se calcula una variable |
 
@@ -920,5 +1103,7 @@ La principal incertidumbre pasa a ser esa dependencia: las columnas más potente
 - Documentación de uv: <https://docs.astral.sh/uv/>
 - Documentación de pydantic-settings: <https://docs.pydantic.dev/latest/concepts/pydantic_settings/>
 - Documentación de scikit-learn: <https://scikit-learn.org/stable/>
+- Documentación de LightGBM: <https://lightgbm.readthedocs.io/>
+- Documentación de XGBoost: <https://xgboost.readthedocs.io/>
 - Documentación de Typst: <https://typst.app/docs/>
 - Conventional Commits: <https://www.conventionalcommits.org/>

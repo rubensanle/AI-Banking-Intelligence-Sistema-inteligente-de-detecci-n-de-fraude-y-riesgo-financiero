@@ -15,7 +15,7 @@ El proyecto se desarrolla por fases. Esta tabla refleja lo que existe hoy, no lo
 | 1 | Adquisición de datos y EDA | Completada |
 | 2 | Ingeniería de datos y SQL | Completada |
 | 3 | Feature engineering | Completada |
-| 4 | Modelos baseline | Pendiente |
+| 4 | Modelos baseline | Completada |
 | 5 | Optimización, umbrales y análisis económico | Pendiente |
 | 6 | Explicabilidad y gobernanza | Pendiente |
 | 7 | Dashboard de Power BI | Pendiente |
@@ -64,6 +64,18 @@ Detalle en las [consultas analíticas](docs/reports/sql_analytics.md), el
 Es una comparación entre variables, no el rendimiento de un modelo. Detalle en el
 [análisis de variables](docs/reports/feature_analysis.md) y en su [diccionario](docs/feature_dictionary.md).
 
+## Qué consiguen los primeros modelos
+
+![Precisión y fraudes detectados por cada modelo](docs/figures/models/precision_recall.png)
+
+- Sin optimizar, LightGBM detecta el 50,0 % de los fraudes revisando 100 operaciones al día.
+- Con las mismas alertas que las reglas, detecta el 84,1 % de los fraudes en lugar del 53,0 %.
+- Equilibrar las clases no mejora el orden y distorsiona las probabilidades.
+- Su punto débil son las operaciones sin datos del dispositivo.
+
+Se mide con semanas posteriores al entrenamiento. La partición de prueba sigue reservada para el modelo
+final. Detalle en la [evaluación de los modelos](docs/reports/baseline_models.md).
+
 ## Puesta en marcha
 
 Requisitos: Git y [uv](https://docs.astral.sh/uv/) 0.14 o posterior. uv instala Python 3.12 si hace
@@ -84,6 +96,8 @@ uv run bankguard ingest
 uv run bankguard eda-report
 uv run bankguard features
 uv run bankguard feature-report
+uv run bankguard train-baselines
+uv run bankguard baseline-report
 ```
 
 Para el almacén analítico hace falta [Docker](https://docs.docker.com/get-started/get-docker/):
@@ -126,6 +140,8 @@ Este valor afecta a todos los proyectos de uv de tu usuario; si tienes varios, u
 | Regenerar figuras e informes del EDA | `uv run bankguard eda-report` |
 | Calcular las variables de los modelos | `uv run bankguard features` |
 | Medir, seleccionar y documentar las variables | `uv run bankguard feature-report` |
+| Entrenar los modelos de referencia (unos 15 minutos) | `uv run bankguard train-baselines` |
+| Evaluarlos y documentarlos | `uv run bankguard baseline-report` |
 | Crear `.env` con contraseñas aleatorias | `uv run bankguard init-env` |
 | Cargar los datos en PostgreSQL | `uv run bankguard load` |
 | Construir y comprobar los modelos dbt | `uv run bankguard transform` |
@@ -136,7 +152,8 @@ Este valor afecta a todos los proyectos de uv de tu usuario; si tienes varios, u
 ## Estructura
 
 ```text
-src/bankguard/    paquete de la plataforma (hoy: core, data, eda, features, warehouse y CLI)
+src/bankguard/    paquete de la plataforma (hoy: core, data, eda, features, models, warehouse
+                  y CLI)
 warehouse/        proyecto dbt: modelos y tests SQL
 sql/              esquema inicial y consultas analíticas
 docker/           imagen de PostgreSQL con sus roles

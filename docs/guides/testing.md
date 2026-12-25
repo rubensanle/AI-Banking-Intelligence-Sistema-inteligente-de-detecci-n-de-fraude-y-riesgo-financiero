@@ -7,7 +7,7 @@
 | Datos | Pandera en la ingesta; `warehouse/` con dbt | Esquema, unicidad, rangos y relaciones | FASE 1-2 |
 | Coherencia | `tests/integration` | Que la documentación cite las cifras vigentes | FASE 1 |
 | Leakage | `tests/unit` y `tests/integration` | Que una feature no cambia si se altera el futuro | FASE 3 |
-| Modelo | `tests/integration` | Reproducibilidad y contrato de entrada | FASE 4-5 |
+| Modelo | `tests/unit` y `tests/integration` | Validación temporal, métricas y reproducibilidad | FASE 4 |
 | API y asistente | `tests/integration` | Contratos, errores y uso de herramientas | FASE 8 |
 
 ## Reglas
@@ -54,4 +54,21 @@ con el que calcula dbt.
 
 ```powershell
 uv run pytest tests/unit/test_features.py tests/integration/test_features.py
+```
+
+## Tests de los modelos
+
+| Prueba | Qué demuestra |
+|---|---|
+| Alterar las variables y etiquetas posteriores | El modelo entrenado no cambia |
+| Cambiar las etiquetas de validación | Los umbrales no cambian |
+| Comparar con scikit-learn | Las métricas están bien calculadas |
+| Entrenar dos veces y cargar el modelo guardado | Las puntuaciones son idénticas |
+| Impedir que un modelo converja | El entrenamiento falla en lugar de publicarse |
+| Un día con un dato ausente en bloque | No domina el modelo lineal |
+
+Entrenan con datos artificiales, así que no hace falta ejecutar antes el entrenamiento real.
+
+```powershell
+uv run pytest tests/unit/test_models.py tests/integration/test_baselines.py
 ```

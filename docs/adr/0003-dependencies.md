@@ -15,7 +15,8 @@ reproducirse en otro equipo.
   XGBoost, SciPy y Fairlearn.
 - Un grupo por ámbito (`data`, `ml`, `api`...). Por defecto se instalan los que necesita el código
   existente: `dev` y `docs` desde la FASE 0, `data` y `notebooks` desde la FASE 1, `warehouse`
-  desde la FASE 2 y `features` (scikit-learn) desde la FASE 3.
+  desde la FASE 2, `features` (scikit-learn) desde la FASE 3 y `models` (LightGBM y XGBoost) desde la
+  FASE 4.
 
 ## Alternativas
 

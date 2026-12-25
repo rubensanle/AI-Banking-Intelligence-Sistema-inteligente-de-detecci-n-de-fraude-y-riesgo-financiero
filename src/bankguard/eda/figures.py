@@ -293,3 +293,81 @@ def correlation_matrix(correlation: pd.DataFrame) -> Figure:
     bar.set_label("Correlación absoluta")
     bar.outline.set_visible(False)
     return figure
+
+
+@_styled
+def precision_recall(
+    curves: dict[str, tuple[NDArray[np.float64], NDArray[np.float64]]],
+    rules: tuple[float, float],
+) -> Figure:
+    """Draw one panel per model. The others stay behind in grey to compare them."""
+    figure, axes = _figure(2, 2, size=(6.6, 5.2))
+    for axis, title in zip(axes, curves, strict=True):
+        for name, (precision, recall) in curves.items():
+            # The extreme left is noise: a handful of alerts decides the precision.
+            shown = recall >= 0.01
+            highlighted = name == title
+            axis.plot(
+                recall[shown], precision[shown], linewidth=2 if highlighted else 1,
+                color=SINGLE if highlighted else "#c4c4c4", zorder=3 if highlighted else 2,
+            )  # fmt: skip
+        axis.scatter(*rules, s=42, color=FRAUD, edgecolor="white", zorder=4)
+        axis.annotate("Reglas", rules, xytext=(0, 7), textcoords="offset points", ha="center")
+        axis.set_title(title)
+        axis.set_xlim(0, 1)
+        axis.set_ylim(0, 1.02)
+        axis.grid()
+        axis.xaxis.set_major_formatter(PercentFormatter(1, decimals=0))
+        axis.yaxis.set_major_formatter(PercentFormatter(1, decimals=0))
+    for axis in axes[2:]:
+        axis.set_xlabel("Fraudes detectados")
+    for axis in axes[::2]:
+        axis.set_ylabel("Precisión")
+    return figure
+
+
+@_styled
+def confusion_matrices(models: dict[str, dict[str, Any]]) -> Figure:
+    """Show the four counts of each model. The shade is the share of its row."""
+    figure, axes = _figure(1, len(models), size=(6.6, 2.1))
+    for axis, (name, cell) in zip(axes, models.items(), strict=True):
+        counts = np.array(
+            [
+                [cell["true_positives"], cell["false_negatives"]],
+                [cell["false_positives"], cell["true_negatives"]],
+            ]
+        )
+        shares = counts / counts.sum(axis=1, keepdims=True)
+        axis.imshow(shares, cmap=SEQUENTIAL, vmin=0, vmax=1)
+        for (row, column), count in np.ndenumerate(counts):
+            axis.text(
+                column, row, f"{count:,}".replace(",", "."), ha="center", va="center",
+                color="white" if shares[row, column] > 0.6 else INK,
+            )  # fmt: skip
+        axis.set_xticks([0, 1], ["Alerta", "Sin alerta"])
+        axis.set_yticks([0, 1], ["Fraude", "Legítima"] if axis is axes[0] else ["", ""])
+        axis.spines["bottom"].set_visible(False)
+        axis.set_title(name, fontsize=9)
+    return figure
+
+
+@_styled
+def detected_by_segment(segments: dict[str, list[dict[str, Any]]]) -> Figure:
+    """Show the share of frauds detected in each group, and how many there are."""
+    figure, axes = _figure((len(segments) + 1) // 2, 2, size=(6.6, 4.4))
+    for axis, (title, rows) in zip(axes, segments.items(), strict=False):
+        shown = [row for row in rows if row["frauds"]]
+        positions = np.arange(len(shown))
+        axis.barh(positions, [row["recall"] for row in shown], height=0.55, color=SINGLE)
+        for position, row in zip(positions, shown, strict=True):
+            axis.annotate(
+                f"{_percent(row['recall'], 0)} de {row['frauds']:,}".replace(",", "."),
+                (row["recall"], position), xytext=(5, 0), textcoords="offset points", va="center",
+            )  # fmt: skip
+        axis.set_yticks(positions, [row["segment"] for row in shown], color=INK)
+        axis.set_ylim(max(len(shown), 5) - 0.5, -0.5)
+        axis.set_xlim(0, 1.3)
+        axis.set_xticks([])
+        axis.spines["bottom"].set_visible(False)
+        axis.set_title(title)
+    return figure

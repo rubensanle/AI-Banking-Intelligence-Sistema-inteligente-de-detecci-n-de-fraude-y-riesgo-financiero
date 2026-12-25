@@ -301,9 +301,9 @@ wheels = [
 
 [[package]]
 name = "bankguard-ai"
-version = "0.4.0"
+version = "0.5.0"
 source = { editable = "." }
-default-groups = ["data", "dev", "docs", "features", "notebooks", "warehouse"]
+default-groups = ["data", "dev", "docs", "models", "notebooks", "warehouse"]
 dependencies = [
     { name = "pydantic" },
     { name = "pydantic-settings" },
@@ -348,6 +348,11 @@ ml = [
     { name = "lightgbm" },
     { name = "mlflow" },
     { name = "optuna" },
+    { name = "scikit-learn" },
+    { name = "xgboost" },
+]
+models = [
+    { name = "lightgbm" },
     { name = "scikit-learn" },
     { name = "xgboost" },
 ]
@@ -412,6 +417,11 @@ ml = [
     { name = "lightgbm", specifier = ">=4.7" },
     { name = "mlflow", specifier = ">=3.19" },
     { name = "optuna", specifier = ">=5.1" },
+    { name = "scikit-learn", specifier = ">=1.10" },
+    { name = "xgboost", specifier = ">=3.5" },
+]
+models = [
+    { name = "lightgbm", specifier = ">=4.7" },
     { name = "scikit-learn", specifier = ">=1.10" },
     { name = "xgboost", specifier = ">=3.5" },
 ]

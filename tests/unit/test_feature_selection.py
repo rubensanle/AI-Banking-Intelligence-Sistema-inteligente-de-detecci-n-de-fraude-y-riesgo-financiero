@@ -180,3 +180,15 @@ def test_the_versioned_selection_is_valid(repository_root: Path) -> None:
     selection = Selection.read(repository_root)
 
     assert len(selection.names) == len(set(selection.names)) > 0
+
+
+def test_a_day_without_a_reliable_field_does_not_dominate_the_linear_model() -> None:
+    """It happened: a field that is never missing was missing during a whole day."""
+    train = example(4 * MIN_CATEGORY)
+    train["amount"] = train["amount"].astype(float)
+    train.loc[0, "amount"] = np.nan
+    broken_day = train.tail(50).assign(amount=np.nan)
+
+    prepared = linear_transformer(SELECTION).fit(train).transform(broken_day)
+
+    assert np.abs(prepared).max() < 5

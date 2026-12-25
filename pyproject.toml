@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "bankguard-ai"
-version = "0.4.0"
+version = "0.5.0"
 description = "End-to-end banking fraud intelligence and analytics platform (educational simulation on public datasets)."
 readme = "README.md"
 # Single supported minor version: it is the one the lock file is validated on.
@@ -57,13 +57,17 @@ warehouse = [
 ]
 # Phase 3: transformations fitted on the training partition and relevance measurements.
 features = ["scikit-learn>=1.10"]
-# Phase 4-6: modelling, tracking and explainability.
-ml = [
+# Phase 4: baseline models.
+models = [
     { include-group = "features" },
     "lightgbm>=4.7",
+    "xgboost>=3.5",
+]
+# Phase 5: optimisation and experiment tracking.
+ml = [
+    { include-group = "models" },
     "mlflow>=3.19",
     "optuna>=5.1",
-    "xgboost>=3.5",
 ]
 xai = [
     "fairlearn>=0.16",
@@ -84,7 +88,7 @@ monitoring = [
 
 [tool.uv]
 # Grows with the phases: everything the current code and its tests need.
-default-groups = ["dev", "docs", "data", "features", "notebooks", "warehouse"]
+default-groups = ["dev", "docs", "data", "models", "notebooks", "warehouse"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/bankguard"]
@@ -123,6 +127,7 @@ convention = "google"
 "src/bankguard/data/**" = ["S608"]
 "src/bankguard/eda/**" = ["S608"]
 "src/bankguard/features/**" = ["S608"]
+"src/bankguard/models/**" = ["S608"]
 "src/bankguard/warehouse/**" = ["S608"]
 
 [tool.mypy]
@@ -134,7 +139,7 @@ explicit_package_bases = true
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["pypandoc", "sklearn.*"] # Ship neither type hints nor stubs.
+module = ["joblib", "lightgbm", "pypandoc", "sklearn.*"] # Ship neither type hints nor stubs.
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
