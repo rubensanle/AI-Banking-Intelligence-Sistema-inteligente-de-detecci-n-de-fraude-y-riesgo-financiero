@@ -2,8 +2,8 @@
 title: "BANKGUARD AI"
 subtitle: "Plataforma end-to-end de detección de fraude y análisis bancario"
 author: "rubensanle"
-version: "0.3.0"
-status: "FASE 2: ingeniería de datos y SQL"
+version: "0.4.0"
+status: "FASE 3: ingeniería de variables"
 date: "23 de diciembre de 2026"
 disclaimer: "Proyecto educativo y de portfolio basado en datasets públicos. No es una solución bancaria certificada y no debe utilizarse para tomar decisiones sobre clientes reales."
 ---
@@ -63,7 +63,7 @@ Cada fase del proyecto añade un capítulo y conserva los anteriores. Las decisi
 
 # Arquitectura
 
-Este capítulo describe la arquitectura objetivo. En la versión actual existen los módulos `core`, `data`, `eda` y `warehouse`, la línea de comandos y la documentación.
+Este capítulo describe la arquitectura objetivo. En la versión actual existen los módulos `core`, `data`, `eda`, `features` y `warehouse`, la línea de comandos y la documentación.
 
 ## Vista general
 
@@ -687,13 +687,191 @@ La FASE 3 calculará las variables en DuckDB desde el mismo Parquet. La FASE 4 c
 
 **¿Sirven las reglas en producción?** Como punto de partida. Son fáciles de explicar, pero generan muchas falsas alarmas y una de ellas solo identifica un producto.
 
+# FASE 3: Ingeniería de variables
+
+## Qué construimos y por qué
+
+Un modelo no ve operaciones: ve columnas. Esta fase convierte cada operación en un conjunto de **variables** que describen su importe, su momento y, sobre todo, cómo se compara con lo que ese cliente, esa tarjeta y ese dispositivo hicieron antes.
+
+**Problema que resuelve.** Un importe de 200 no es sospechoso por sí mismo. Puede serlo si es la quinta operación en una hora. Ese contexto no viene en la operación y hay que calcularlo, sin usar nunca información que en ese momento todavía no existía.
+
+## Alternativas y decisiones
+
+| Decisión | Alternativas | Motivo |
+|------------------------|------------------------|------------------------------------------|
+| SQL con DuckDB | pandas | Ventanas temporales exactas y rápidas sobre un millón de filas |
+| Ventanas de 30 días | Historial completo | Significan lo mismo al principio y al final |
+| Cliente aproximado | Solo la tarjeta | Coincide mucho mejor con los propios datos |
+| Sin fraude pasado | Etiqueta con retraso simulado | El retraso real no se conoce |
+| Selección con reglas | Conservar todas | Misma PR-AUC con un 40 % menos de variables |
+| scikit-learn | Transformaciones propias | Ajustar con train y aplicar igual a lo demás es su propósito |
+
+Los ADR 0005 y 0007 desarrollan estas decisiones.
+
+## Archivos principales
+
+| Archivo | Función |
+|--------------------------------------|------------------------------------------|
+| `src/bankguard/features/features.sql` | Cálculo de las variables históricas |
+| `src/bankguard/features/catalog.py` | Define cada variable y justifica lo que se deja fuera |
+| `src/bankguard/features/build.py` | Une todo, asigna particiones y verifica el resultado |
+| `src/bankguard/features/evaluate.py` | Mide relevancia, estabilidad y redundancia |
+| `src/bankguard/features/preprocess.py` | Prepara la entrada de árboles y modelos lineales |
+| `src/bankguard/eda/feature_report.py` | Genera informe, diccionario y figuras |
+| `configs/selected_features.json` | Variables que usarán los modelos |
+
+`bankguard features` calcula las variables y `bankguard feature-report` las mide y selecciona.
+
+## Quién es el cliente
+
+El dataset no lo dice. La aproximación combina tarjeta, dirección y primer día de actividad, y se comprobó **sin mirar la etiqueta**. La columna `D3` se comporta como los días desde la operación anterior, así que una buena aproximación debe coincidir con ella:
+
+| Aproximación | Coincide con `D3` |
+|------------------------------------------|-------------------|
+| Solo la tarjeta | 29,5 % |
+| Los seis atributos de la tarjeta y la dirección | 35,8 % |
+| Tarjeta, dirección y primer día | 74,0 % |
+| Lo anterior y el email | 74,0 % |
+
+El cliente solo sirve para agrupar. Nunca es una variable: un modelo aprendería de memoria quién defraudó.
+
+## Cómo se evita mirar al futuro
+
+Todas las ventanas tienen esta forma:
+
+```sql
+count(*) over (
+    partition by client
+    order by s
+    range between 86400 preceding and 1 preceding
+)
+```
+
+- **`1 preceding`** termina un segundo antes. La operación no se ve a sí misma ni a las del mismo segundo, cuyo orden se desconoce.
+- **La etiqueta no se lee.** Los tests calculan las variables con datos que ni siquiera tienen esa columna.
+- **Las frecuencias también miran atrás.** La parte de operaciones de una tarjeta se calcula sobre los 30 días previos, no sobre todo el dataset, que es un error frecuente.
+- **No se codifican categorías con su tasa de fraude,** porque introduce la etiqueta en las variables.
+
+## Las variables
+
+Hay 464 candidatas de tres orígenes:
+
+| Origen | Candidatas | Usadas | Ejemplos |
+|------------|------------|--------|----------------------------------------------|
+| Básicas | 17 | 16 | Importe, producto, tipo de tarjeta, email, dispositivo |
+| Propias | 36 | 28 | Recuentos en 1 h, 24 h, 7 y 30 días; importe frente a la media del cliente; dispositivo nuevo |
+| Proveedor | 411 | 236 | Columnas C, D, M, V e identidad anónima |
+
+El detalle está en `docs/feature_dictionary.md`.
+
+**Valores ausentes.** La ausencia es información, así que no se oculta. Los árboles la reciben tal cual. Para los modelos lineales se rellena con la mediana y se añade una columna que indica que faltaba.
+
+**Valores anómalos.** Las 27 filas con diferencias de días negativas, señaladas en la FASE 1, pasan a ausente: no puede haber días negativos desde un suceso.
+
+**Categorías.** Las que tienen menos de 200 operaciones y las nunca vistas comparten grupo. Así, un dominio de email nuevo no provoca un error en producción.
+
+## Particiones
+
+| Partición | Días | Operaciones | Fraudes |
+|----------------|-----------|-------------|-----------|
+| Entrenamiento | 1-125 | 431.125 | 15.150 |
+| Validación | 133-153 | 57.468 | 1.952 |
+| Prueba | 161-182 | 61.585 | 2.277 |
+
+Entre ellas queda una semana sin usar. Las operaciones vecinas se parecen y, en la realidad, el fraude no se confirma el mismo día.
+
+## Cómo se decide qué variables se quedan
+
+Todo se mide **dentro del entrenamiento**: se aprende en las semanas 5 a 11 y se juzga en las 13 a 17.
+
+1. **AUC posterior.** Se divide la variable en grupos, se aprende la tasa de fraude de cada uno en el primer periodo y se comprueba si ordena el fraude del segundo. A diferencia del AUC de la FASE 1, tiene en cuenta los ausentes y descubre relaciones que no duran.
+2. **Índice de estabilidad de población (PSI).** Mide cuánto cambia el reparto de valores entre ambos periodos. Por encima de 0,25 se considera un cambio importante.
+3. **Equivalencia.** Dos variables son equivalentes si ordenan igual las operaciones y faltan en las mismas filas.
+
+| Motivo del descarte | Variables |
+|--------------------------------------|-----------|
+| Equivale a otra | 146 |
+| Cambia demasiado dentro de entrenamiento | 23 |
+| Casi siempre ausente | 9 |
+| No ordena el periodo siguiente | 6 |
+
+## Resultados
+
+El mismo algoritmo, con ajustes fijos, aprende con cada conjunto. **Compara variables; no estima el rendimiento de un modelo.**
+
+![Qué consigue cada conjunto de variables](figures/features/contribution.png)
+
+1. **Las variables propias aportan mucho si solo se dispone de datos básicos.** La PR-AUC pasa de 0,224 a 0,311, una mejora de entre 0,067 y 0,104.
+2. **No aportan nada demostrable si también están las del proveedor.** La diferencia va de -0,002 a 0,009 e incluye el cero. Las columnas C y D ya resumen el historial.
+3. **Seleccionar apenas cuesta rendimiento.** Con 280 variables se obtiene 0,570, y con las 464, 0,569. El ROC-AUC sí baja un poco, de 0,904 a 0,899.
+
+**Entonces, ¿para qué sirven las propias?** Porque se pueden explicar. «Quinta operación en 24 horas» es un motivo que un analista entiende; «V258 alto», no. Además, no dependen de un proveedor externo. La FASE 5 podrá decidir cuánto rendimiento merece la pena ceder a cambio.
+
+## Patrones de comportamiento
+
+![Tasa de fraude según el comportamiento. Línea gris: tasa media](figures/features/behaviour.png)
+
+- **El ritmo importa.** Sin operaciones en las 24 horas previas, la tasa es del 2,7 %; con cinco o más, del 10,3 %.
+- **Repetir importe es una señal.** La tasa pasa del 3,4 % al 7,3 % cuando el importe ya se había repetido dos veces.
+- **Alejarse del gasto habitual apenas lo es.** Entre gastar la mitad y gastar el doble de la media hay menos de un punto de diferencia.
+- **Un dispositivo nuevo no es más peligroso.** La tasa es del 12,2 %, frente al 15,1 % de uno ya usado. Contradice la intuición; es compatible con un defraudador que repite desde el mismo equipo, pero estos datos no lo demuestran.
+
+## Calidad y tests
+
+| Qué se prueba | Cómo |
+|----------------------------------|---------------------------------------------|
+| Que el futuro no influye | Se borran o alteran las operaciones posteriores y nada cambia |
+| Lo mismo con datos reales | Los primeros 60 días se recalculan sin el resto: más de 200.000 filas idénticas |
+| Que el cálculo es correcto | Ejemplo resuelto a mano y comparación con un cálculo literal en Python |
+| Una segunda implementación | El historial del cliente coincide, día a día, con el de dbt en PostgreSQL |
+| Que nada prohibido llega al modelo | La clave, el cliente y la etiqueta se rechazan |
+| Los propios tests | Se introdujeron siete errores a propósito; los siete se detectaron |
+
+Resultado: 131 tests de Python superados, 0 fallidos, con una cobertura del 99 %.
+
+## Problemas encontrados y soluciones
+
+| Problema | Solución |
+|-------------------------------------|---------------------------------------|
+| La correlación lineal daba por iguales `C1` y `C4` (0,97); sin el 1 % de valores más altos es de -0,08 | Comparar los órdenes y las filas ausentes. La FASE 1 usó la lineal: sus 111 V redundantes son orientativas |
+| Con el historial completo, los recuentos crecerían con el tiempo | Ventanas de 30 días |
+| Una desviación típica de cero dispara el cociente | Tolerancia de una unidad de importe |
+| La media de importes podía variar entre ejecuciones | Sumas en decimal exacto |
+
+## Limitaciones
+
+- **No se puede comprobar que las columnas del proveedor solo usen el pasado,** porque su fórmula no se publica. Son las que más aportan, así que es la principal reserva sobre cualquier resultado posterior.
+- El cliente es una aproximación: en una de cada cuatro operaciones no coincide con `D3`.
+- Los primeros 30 días tienen el historial incompleto. La columna `history_days` permite excluirlos.
+- La selección y la comparación usan el mismo periodo, lo que puede favorecer algo a las seleccionadas.
+- Validación y prueba no intervienen en la selección, pero su periodo sí formó parte del análisis descriptivo de las FASES 1 y 2.
+- Un AUC alto en variables con pocos datos, como las del dispositivo, se debe en buena parte a que tener el dato ya informa.
+
+## Conexión con las siguientes fases
+
+La FASE 4 entrenará modelos con estas particiones y los comparará con las reglas de la FASE 2. Decidirá también si excluye los primeros 30 días. La FASE 8 usará el mismo SQL para puntuar operaciones nuevas, y la FASE 9 vigilará con el PSI las que más cambian: `D15` y `missing_deltas` son las primeras candidatas.
+
+## Preguntas de entrevista
+
+**¿Cómo garantizas que no hay leakage?** Con una prueba, no con una promesa: borro el futuro, recalculo y comparo. Si una sola fila cambia, el test falla.
+
+**¿Por qué no usas el historial de fraude del cliente, si es tan potente?** Porque en producción la etiqueta llega semanas después y no sé cuántas. Usarla daría métricas que no se cumplirían.
+
+**Tus variables no mejoran a las del proveedor. ¿Ha sido un fracaso?** No. Demuestran que con datos básicos se recupera parte de la señal, y son explicables. Ocultar ese resultado habría sido el error.
+
+**¿Por qué partir por tiempo y no al azar?** Porque el modelo predecirá el futuro. Al azar, operaciones del mismo cliente y del mismo día caerían a ambos lados.
+
+**¿Qué diferencia hay entre relevancia y estabilidad?** Una variable puede separar muy bien el fraude este mes y no servir el siguiente. Hay que exigir las dos cosas.
+
 # Conclusiones
 
 El proyecto se instala con un comando, valida sus datos y genera su documentación. La FASE 1 confirma que IEEE-CIS es adecuado: hay volumen, fraude suficiente y señal.
 
 También fija las condiciones de lo que sigue: validación temporal, ninguna variable basada en etiquetas recientes y evaluación en casos y en dinero. La FASE 2 añade un almacén analítico que se reconstruye con dos comandos y una referencia que superar: cuatro reglas que detectan el 56,80 % de los fraudes con una precisión del 8,19 %. Todavía no hay modelos, así que nada de lo anterior demuestra capacidad de predicción.
 
-La principal incertidumbre es si el cliente aproximado permite construir variables de comportamiento útiles sin introducir *leakage*. Resolverla es el propósito de la FASE 3.
+La FASE 3 resuelve la duda que quedaba abierta: el cliente aproximado permite construir variables de comportamiento útiles sin *leakage*. Con datos básicos elevan la PR-AUC de 0,224 a 0,311, aunque no superan a las que ya calcula el proveedor.
+
+La principal incertidumbre pasa a ser esa dependencia: las columnas más potentes son también las que no se pueden explicar ni auditar.
 
 # Glosario técnico
 
@@ -713,6 +891,7 @@ La principal incertidumbre es si el cliente aproximado permite construir variabl
 | Falso positivo | Operación legítima señalada como sospechosa |
 | Hechos | Tabla con una fila por suceso; aquí, por operación |
 | Índice parcial | Índice que solo incluye las filas que cumplen una condición |
+| Índice de estabilidad de población (PSI) | Medida de cuánto cambia el reparto de una variable entre dos periodos |
 | Intervalo de Wilson | Intervalo de confianza para proporciones, fiable con tasas bajas |
 | Lock file | Archivo con la versión exacta de cada dependencia |
 | Manifiesto | Registro del origen, la huella y el tamaño de unos datos |
@@ -720,6 +899,7 @@ La principal incertidumbre es si el cliente aproximado permite construir variabl
 | Mart | Tabla final, preparada para un uso de negocio |
 | Monolito modular | Una sola aplicación dividida en módulos con fronteras claras |
 | Parquet | Formato de archivo columnar, comprimido y con tipos |
+| Partición temporal | Reparto de los datos por fecha: se aprende con lo anterior y se evalúa con lo posterior |
 | Point-in-time | Cálculo que usa solo lo conocido en el instante de la operación |
 | PR-AUC | Área bajo la curva precision-recall; adecuada con clases muy desbalanceadas |
 | Precision@K | Proporción de fraudes entre las K operaciones de mayor riesgo |
@@ -727,6 +907,7 @@ La principal incertidumbre es si el cliente aproximado permite construir variabl
 | Recall@K | Proporción del fraude total contenida en las K operaciones de mayor riesgo |
 | SHAP | Método que reparte una predicción entre las variables que la producen |
 | Training-serving skew | Diferencia entre las variables usadas al entrenar y al predecir |
+| Ventana temporal | Periodo anterior a cada operación sobre el que se calcula una variable |
 
 # Referencias
 
@@ -738,5 +919,6 @@ La principal incertidumbre es si el cliente aproximado permite construir variabl
 - Documentación de dbt: <https://docs.getdbt.com/>
 - Documentación de uv: <https://docs.astral.sh/uv/>
 - Documentación de pydantic-settings: <https://docs.pydantic.dev/latest/concepts/pydantic_settings/>
+- Documentación de scikit-learn: <https://scikit-learn.org/stable/>
 - Documentación de Typst: <https://typst.app/docs/>
 - Conventional Commits: <https://www.conventionalcommits.org/>

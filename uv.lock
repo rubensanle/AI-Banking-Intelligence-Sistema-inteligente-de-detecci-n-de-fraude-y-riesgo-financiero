@@ -301,9 +301,9 @@ wheels = [
 
 [[package]]
 name = "bankguard-ai"
-version = "0.3.0"
+version = "0.4.0"
 source = { editable = "." }
-default-groups = ["data", "dev", "docs", "notebooks", "warehouse"]
+default-groups = ["data", "dev", "docs", "features", "notebooks", "warehouse"]
 dependencies = [
     { name = "pydantic" },
     { name = "pydantic-settings" },
@@ -340,6 +340,9 @@ docs = [
     { name = "pypandoc-binary" },
     { name = "pypdf" },
     { name = "typst" },
+]
+features = [
+    { name = "scikit-learn" },
 ]
 ml = [
     { name = "lightgbm" },
@@ -404,6 +407,7 @@ docs = [
     { name = "pypdf", specifier = ">=7.4" },
     { name = "typst", specifier = ">=0.15" },
 ]
+features = [{ name = "scikit-learn", specifier = ">=1.10" }]
 ml = [
     { name = "lightgbm", specifier = ">=4.7" },
     { name = "mlflow", specifier = ">=3.19" },

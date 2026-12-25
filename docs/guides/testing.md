@@ -6,7 +6,7 @@
 | Integración | `tests/integration` | Varios componentes reales juntos | FASE 0 |
 | Datos | Pandera en la ingesta; `warehouse/` con dbt | Esquema, unicidad, rangos y relaciones | FASE 1-2 |
 | Coherencia | `tests/integration` | Que la documentación cite las cifras vigentes | FASE 1 |
-| Leakage | `tests/unit` | Que una feature no cambia si se altera el futuro | FASE 3 |
+| Leakage | `tests/unit` y `tests/integration` | Que una feature no cambia si se altera el futuro | FASE 3 |
 | Modelo | `tests/integration` | Reproducibilidad y contrato de entrada | FASE 4-5 |
 | API y asistente | `tests/integration` | Contratos, errores y uso de herramientas | FASE 8 |
 
@@ -39,7 +39,19 @@ Los tests de dbt viven junto a los modelos y se ejecutan con `uv run bankguard t
 | Genérico | Claves únicas, relaciones, rangos y valores admitidos |
 | Conciliación | Los hechos coinciden con `raw` y los agregados, con los hechos |
 
-## Test contra leakage previsto
+## Tests contra leakage
 
-Se calculan las features de una operación, se modifican todas las operaciones posteriores y se vuelve a
-calcular. Si el resultado cambia, la feature utiliza información del futuro.
+| Prueba | Qué demuestra |
+|---|---|
+| Borrar o alterar todas las operaciones posteriores | Ninguna variable anterior cambia |
+| Calcular sin la columna `isFraud` | Ninguna variable lee la etiqueta |
+| Operaciones en el mismo segundo | No se ven entre sí |
+| Comparar con un cálculo literal en Python | Las ventanas hacen lo que dicen |
+| Leer una selección con la clave, el cliente o la etiqueta | Se rechaza |
+
+Con los datos reales se repite la primera, con los primeros 60 días, y se compara el historial del cliente
+con el que calcula dbt.
+
+```powershell
+uv run pytest tests/unit/test_features.py tests/integration/test_features.py
+```

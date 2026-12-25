@@ -14,18 +14,9 @@ import numpy as np
 import pandas as pd
 from numpy.typing import NDArray
 
-from bankguard.data.catalog import DELTA_COLUMNS, VESTA_COLUMNS
+from bankguard.data.catalog import DELTA_COLUMNS, ENTITY, SECONDS_PER_DAY, VESTA_COLUMNS
 
 Connection = duckdb.DuckDBPyConnection
-SECONDS_PER_DAY = 86_400
-
-# Approximation of a customer: same card, same address and same first day of activity.
-# D1 behaves like "days since the first transaction", so day - D1 is constant per customer.
-ENTITY = (
-    f"card1 || '|' || coalesce(addr1::VARCHAR, '?') || '|' || "
-    f"(TransactionDT // {SECONDS_PER_DAY} - D1)::VARCHAR"
-)
-
 
 # Floating-point sums depend on the order of the rows, which varies between parallel runs.
 # The published amounts never exceed three decimals, so this conversion loses nothing.
@@ -292,6 +283,50 @@ def fraud_rate_after_fraud(connection: Connection, key: str = "entity") -> pd.Da
     frame["since_last_fraud"] = [labels[int(bucket)] for bucket in frame["bucket"]]
     frame["ci_low"], frame["ci_high"] = wilson_interval(frame["frauds"], frame["transactions"])
     return frame
+
+
+_CARD = (
+    "concat_ws('|', card1, "
+    + ", ".join(f"coalesce(card{n}::VARCHAR, '?')" for n in range(2, 7))
+    + ", coalesce(addr1::VARCHAR, '?'))"
+)
+
+# Ways of approximating the customer, from the simplest to the most specific.
+CLIENT_KEYS = {
+    "card1": "card1::VARCHAR",
+    "card1-card6, addr1": _CARD,
+    "card1, addr1, first day": ENTITY,
+    "card1, addr1, first day, email": f"{ENTITY} || '|' || coalesce(P_emaildomain, '?')",
+}
+
+
+def client_agreement(connection: Connection) -> dict[str, float]:
+    """Check each way of approximating the customer without using the label.
+
+    D3 behaves like "days since the previous transaction". The better the approximation,
+    the more often it equals the days since the previous transaction of the same key.
+    """
+    result = {}
+    for name, key in CLIENT_KEYS.items():
+        row = query_row(
+            connection,
+            f"""
+            WITH keyed AS (
+                SELECT TransactionID, TransactionDT, D3, {key} AS client,
+                       TransactionDT // {SECONDS_PER_DAY} AS day
+                FROM (FROM train_transaction UNION ALL BY NAME FROM test_transaction)
+            ), compared AS (
+                SELECT D3, day - lag(day) OVER (
+                    PARTITION BY client ORDER BY TransactionDT, TransactionID
+                ) AS days
+                FROM keyed WHERE client IS NOT NULL
+            )
+            SELECT avg((days = D3)::INT) AS agreement FROM compared
+            WHERE days IS NOT NULL AND D3 IS NOT NULL
+            """,
+        )
+        result[name] = float(row["agreement"] or 0)
+    return result
 
 
 def rank_auc(values: NDArray[np.float32], is_fraud: NDArray[np.bool_]) -> float:

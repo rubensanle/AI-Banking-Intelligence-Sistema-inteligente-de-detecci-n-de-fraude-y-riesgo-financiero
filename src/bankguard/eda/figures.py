@@ -49,6 +49,7 @@ STYLE: Any = {
 _THOUSANDS = FuncFormatter(lambda value, _: f"{value:,.0f}".replace(",", "."))
 
 
+_TWO_DECIMALS = FuncFormatter(lambda value, _: f"{value:.2f}".replace(".", ","))
 _ONE_DECIMAL = FuncFormatter(lambda value, _: f"{value:.1f}".replace(".", ","))
 
 
@@ -236,6 +237,44 @@ def strongest_columns(auc: pd.DataFrame, count: int = 20) -> Figure:
     axis.grid(axis="x")
     axis.xaxis.set_major_formatter(_ONE_DECIMAL)
     axis.set_xlabel("AUC de la variable por sí sola; entre paréntesis, filas con dato")
+    return figure
+
+
+@_styled
+def relevant_features(measures: pd.DataFrame, count: int = 25) -> Figure:
+    """Show the features that order the frauds of a later period best."""
+    data = measures.head(count)
+    figure, (axis,) = _figure(size=(6.6, 0.2 * count + 0.8))
+    positions = np.arange(len(data))
+    axis.hlines(positions, 0.5, data["later_auc"], color="#9dc8f7", linewidth=2)
+    axis.scatter(data["later_auc"], positions, s=38, color=SINGLE, zorder=2)
+    axis.set_yticks(positions, data["feature"].tolist(), color=INK, fontsize=8)
+    axis.invert_yaxis()
+    axis.set_xlim(0.5, max(0.75, float(data["later_auc"].max()) + 0.02))
+    axis.grid(axis="x")
+    axis.xaxis.set_major_formatter(_TWO_DECIMALS)
+    axis.set_xlabel("AUC en un periodo posterior, con lo aprendido en el anterior")
+    return figure
+
+
+@_styled
+def contribution(sets: pd.DataFrame, labels: Sequence[str]) -> Figure:
+    """Compare what each set of features achieves, with its interval."""
+    figure, (axis,) = _figure(size=(6.6, 2.5))
+    positions = np.arange(len(sets))
+    axis.barh(positions, sets["pr_auc"], height=0.55, color=SINGLE)
+    axis.hlines(positions, sets["pr_auc_low"], sets["pr_auc_high"], color=INK, linewidth=1)
+    for position, value, high in zip(positions, sets["pr_auc"], sets["pr_auc_high"], strict=True):
+        axis.annotate(
+            f"{value:.3f}".replace(".", ","), (high, position), xytext=(5, 0),
+            textcoords="offset points", va="center",
+        )  # fmt: skip
+    axis.set_yticks(positions, labels, color=INK)
+    axis.invert_yaxis()
+    axis.set_xlim(0, float(sets["pr_auc_high"].max()) * 1.15)
+    axis.set_xticks([])
+    axis.spines["bottom"].set_visible(False)
+    axis.set_title("PR-AUC e intervalo del 95 %")
     return figure
 
 

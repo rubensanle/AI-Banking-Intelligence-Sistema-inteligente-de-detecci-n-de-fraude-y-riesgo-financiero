@@ -14,7 +14,7 @@ El proyecto se desarrolla por fases. Esta tabla refleja lo que existe hoy, no lo
 | 0 | Inicialización y arquitectura | Completada |
 | 1 | Adquisición de datos y EDA | Completada |
 | 2 | Ingeniería de datos y SQL | Completada |
-| 3 | Feature engineering | Pendiente |
+| 3 | Feature engineering | Completada |
 | 4 | Modelos baseline | Pendiente |
 | 5 | Optimización, umbrales y análisis económico | Pendiente |
 | 6 | Explicabilidad y gobernanza | Pendiente |
@@ -53,6 +53,17 @@ Detalle en las [consultas analíticas](docs/reports/sql_analytics.md), el
 [diccionario de tablas](docs/warehouse_dictionary.md) y las
 [mediciones de rendimiento](docs/reports/query_performance.md).
 
+## Qué aportan las variables
+
+![PR-AUC de cada conjunto de variables](docs/figures/features/contribution.png)
+
+- Con los datos que tiene cualquier entidad, las variables de comportamiento suben la PR-AUC de 0,224 a 0,311.
+- Si además se usan las columnas ya calculadas por el proveedor, su aportación no se distingue del azar.
+- Se conservan 280 de 464 variables sin pérdida apreciable de PR-AUC.
+
+Es una comparación entre variables, no el rendimiento de un modelo. Detalle en el
+[análisis de variables](docs/reports/feature_analysis.md) y en su [diccionario](docs/feature_dictionary.md).
+
 ## Puesta en marcha
 
 Requisitos: Git y [uv](https://docs.astral.sh/uv/) 0.14 o posterior. uv instala Python 3.12 si hace
@@ -71,6 +82,8 @@ como explica [data/README.md](data/README.md) y ejecuta:
 ```powershell
 uv run bankguard ingest
 uv run bankguard eda-report
+uv run bankguard features
+uv run bankguard feature-report
 ```
 
 Para el almacén analítico hace falta [Docker](https://docs.docker.com/get-started/get-docker/):
@@ -111,6 +124,8 @@ Este valor afecta a todos los proyectos de uv de tu usuario; si tienes varios, u
 | Tipos | `uv run mypy` |
 | Validar los CSV y convertirlos a Parquet | `uv run bankguard ingest` |
 | Regenerar figuras e informes del EDA | `uv run bankguard eda-report` |
+| Calcular las variables de los modelos | `uv run bankguard features` |
+| Medir, seleccionar y documentar las variables | `uv run bankguard feature-report` |
 | Crear `.env` con contraseñas aleatorias | `uv run bankguard init-env` |
 | Cargar los datos en PostgreSQL | `uv run bankguard load` |
 | Construir y comprobar los modelos dbt | `uv run bankguard transform` |
@@ -121,7 +136,7 @@ Este valor afecta a todos los proyectos de uv de tu usuario; si tienes varios, u
 ## Estructura
 
 ```text
-src/bankguard/    paquete de la plataforma (hoy: core, data, eda, warehouse y CLI)
+src/bankguard/    paquete de la plataforma (hoy: core, data, eda, features, warehouse y CLI)
 warehouse/        proyecto dbt: modelos y tests SQL
 sql/              esquema inicial y consultas analíticas
 docker/           imagen de PostgreSQL con sus roles

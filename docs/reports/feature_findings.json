@@ -1,0 +1,284 @@
+{
+  "content_fingerprint": "17724536677291331383",
+  "partitions": {
+    "train": {
+      "rows": 431125,
+      "frauds": 15150,
+      "first_day": 1,
+      "last_day": 125
+    },
+    "gap": {
+      "rows": 40362,
+      "frauds": 1284,
+      "first_day": 126,
+      "last_day": 160
+    },
+    "validation": {
+      "rows": 57468,
+      "frauds": 1952,
+      "first_day": 133,
+      "last_day": 153
+    },
+    "test": {
+      "rows": 61585,
+      "frauds": 2277,
+      "first_day": 161,
+      "last_day": 182
+    },
+    "unlabelled": {
+      "rows": 506691,
+      "frauds": 0,
+      "first_day": 213,
+      "last_day": 395
+    }
+  },
+  "client_agreement": {
+    "card1": 0.2951,
+    "card1-card6, addr1": 0.358,
+    "card1, addr1, first day": 0.7399,
+    "card1, addr1, first day, email": 0.7399
+  },
+  "candidates": 464,
+  "selected": 280,
+  "excluded": {
+    "cambia demasiado dentro de train": 23,
+    "casi siempre ausente": 9,
+    "equivale a otra": 146,
+    "no ordena el periodo siguiente": 6
+  },
+  "by_origin": {
+    "basic": {
+      "candidates": 17,
+      "selected": 16
+    },
+    "own": {
+      "candidates": 36,
+      "selected": 28
+    },
+    "provider": {
+      "candidates": 411,
+      "selected": 236
+    }
+  },
+  "contribution": {
+    "basic": {
+      "features": 16,
+      "pr_auc": 0.2244,
+      "pr_auc_low": 0.203,
+      "pr_auc_high": 0.2522,
+      "roc_auc": 0.8062,
+      "compared_with": "",
+      "gain_low": 0.0,
+      "gain_high": 0.0
+    },
+    "basic + own": {
+      "features": 44,
+      "pr_auc": 0.311,
+      "pr_auc_low": 0.2762,
+      "pr_auc_high": 0.3479,
+      "roc_auc": 0.8532,
+      "compared_with": "basic",
+      "gain_low": 0.0673,
+      "gain_high": 0.1037
+    },
+    "basic + provider": {
+      "features": 252,
+      "pr_auc": 0.5659,
+      "pr_auc_low": 0.5331,
+      "pr_auc_high": 0.6036,
+      "roc_auc": 0.8977,
+      "compared_with": "basic",
+      "gain_low": 0.3194,
+      "gain_high": 0.3644
+    },
+    "selected": {
+      "features": 280,
+      "pr_auc": 0.5703,
+      "pr_auc_low": 0.5382,
+      "pr_auc_high": 0.6057,
+      "roc_auc": 0.8989,
+      "compared_with": "basic + provider",
+      "gain_low": -0.0018,
+      "gain_high": 0.0092
+    },
+    "every candidate": {
+      "features": 464,
+      "pr_auc": 0.5688,
+      "pr_auc_low": 0.5365,
+      "pr_auc_high": 0.6035,
+      "roc_auc": 0.9042,
+      "compared_with": "selected",
+      "gain_low": -0.0063,
+      "gain_high": 0.0042
+    }
+  },
+  "later_auc": {
+    "amount": 0.59,
+    "amount_cents": 0.6742,
+    "amount_sub_cent": 0.6363,
+    "amount_product_ratio_30d": 0.6429,
+    "hour": 0.5648,
+    "hour_sin": 0.5506,
+    "hour_cos": 0.5224,
+    "weekday": 0.4995,
+    "client_count_1h": 0.5838,
+    "client_count_24h": 0.6298,
+    "client_count_7d": 0.6506,
+    "client_count_30d": 0.6024,
+    "client_amount_24h": 0.6254,
+    "client_hours_since_previous": 0.6606,
+    "client_amount_mean_30d": 0.6101,
+    "client_amount_max_30d": 0.5892,
+    "client_amount_ratio_30d": 0.559,
+    "client_amount_deviation_30d": 0.5852,
+    "client_same_amount_30d": 0.5522,
+    "client_new_product": 0.5556,
+    "client_new_device": 0.6345,
+    "client_new_email": 0.5494,
+    "card_count_1h": 0.5472,
+    "card_count_24h": 0.5482,
+    "card_clients_24h": 0.5981,
+    "card_hours_since_previous": 0.5747,
+    "card_amount_ratio_30d": 0.5641,
+    "card_new_address": 0.6527,
+    "device_count_24h": 0.6945,
+    "device_cards_24h": 0.6948,
+    "card_share_30d": 0.5647,
+    "address_share_30d": 0.6733,
+    "email_share_30d": 0.5086,
+    "device_share_30d": 0.6933,
+    "emails_match": 0.674,
+    "purchaser_email": 0.5791,
+    "recipient_email": 0.6878,
+    "product": 0.6928,
+    "card_network": 0.4849,
+    "card_type": 0.6266,
+    "card2": 0.5877,
+    "card3": 0.6549,
+    "card5": 0.6153,
+    "country_code": 0.6566,
+    "dist1": 0.5957,
+    "dist2": 0.5525,
+    "device_type": 0.6926,
+    "os_family": 0.5352,
+    "browser_family": 0.6922,
+    "screen_pixels": 0.5366,
+    "id_01": 0.6971,
+    "id_02": 0.6893,
+    "id_03": 0.6328,
+    "id_04": 0.632,
+    "id_05": 0.6884,
+    "id_06": 0.689,
+    "id_07": 0.5054,
+    "id_08": 0.5035,
+    "id_09": 0.6467,
+    "id_10": 0.6457,
+    "id_11": 0.6886,
+    "id_13": 0.6787,
+    "id_14": 0.5364,
+    "id_17": 0.6926,
+    "id_18": 0.5552,
+    "id_19": 0.6893,
+    "id_20": 0.6927,
+    "id_21": 0.5042,
+    "id_22": 0.5032,
+    "id_24": 0.5052,
+    "id_25": 0.5044,
+    "id_26": 0.5054,
+    "id_32": 0.5358,
+    "id_12": 0.6901,
+    "id_15": 0.6947,
+    "id_16": 0.6669,
+    "id_23": 0.5053,
+    "id_27": 0.5054,
+    "id_28": 0.6966,
+    "id_29": 0.6968,
+    "id_34": 0.5358,
+    "id_35": 0.6944,
+    "id_36": 0.6897,
+    "id_37": 0.6885,
+    "id_38": 0.6924,
+    "has_identity": 0.6888,
+    "missing_deltas": 0.6717,
+    "missing_matches": 0.7157,
+    "C1": 0.5897,
+    "C2": 0.6095,
+    "C3": 0.5011,
+    "C4": 0.7008,
+    "C5": 0.6626,
+    "C6": 0.5489,
+    "C7": 0.6566,
+    "C8": 0.7055,
+    "C9": 0.6926,
+    "C10": 0.702,
+    "C11": 0.5897,
+    "C12": 0.6707,
+    "C13": 0.6432,
+    "C14": 0.6361,
+    "D1": 0.6474,
+    "D2": 0.6597,
+    "D3": 0.6486,
+    "D4": 0.6093,
+    "D5": 0.6851,
+    "D6": 0.6452,
+    "D7": 0.6233,
+    "D8": 0.6514,
+    "D10": 0.653,
+    "D11": 0.6888,
+    "D12": 0.6464,
+    "D13": 0.6368,
+    "D14": 0.6488,
+    "D15": 0.6466,
+    "M1": 0.6695,
+    "M2": 0.6732,
+    "M3": 0.677,
+    "M5": 0.5416,
+    "M6": 0.6911,
+    "M7": 0.6459,
+    "M8": 0.6486,
+    "M9": 0.6487,
+    "M4": 0.6552
+  },
+  "largest_shift_unlabelled": {
+    "D15": 0.2093,
+    "missing_deltas": 0.1966,
+    "id_34": 0.1766,
+    "V18": 0.1543,
+    "V72": 0.1525
+  },
+  "patterns": {
+    "Operaciones del cliente en 24 h": {
+      "Ninguna": 0.026586,
+      "1": 0.055693,
+      "2 a 4": 0.080061,
+      "5 o más": 0.102673
+    },
+    "Desde su operación anterior": {
+      "< 1 hora": 0.082886,
+      "1-24 horas": 0.06118,
+      "1-7 días": 0.035702,
+      "7-30 días": 0.013384,
+      "Ninguna en 30 días": 0.029708
+    },
+    "Mismo importe en 30 días": {
+      "Ninguno": 0.03409,
+      "1 vez": 0.05029,
+      "2 o más": 0.072878
+    },
+    "Importe frente a su media": {
+      "< 0,5 veces": 0.042497,
+      "0,5 a 0,95": 0.0442,
+      "Similar": 0.048142,
+      "1,05 a 2": 0.050459,
+      "2 o más": 0.044246
+    },
+    "Dispositivo": {
+      "Ya usado": 0.150959,
+      "Nuevo": 0.121745
+    },
+    "Dirección de la tarjeta": {
+      "Ya usada": 0.027313,
+      "Nueva": 0.030715
+    }
+  }
+}

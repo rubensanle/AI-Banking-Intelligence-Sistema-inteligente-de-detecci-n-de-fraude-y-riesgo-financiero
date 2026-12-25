@@ -1,0 +1,465 @@
+feature,group,origin,kind,description,coverage,later_auc,shift_train,shift_validation,shift_unlabelled,selected,reason
+amount,Operación,Básica,numeric,Importe de la operación,1.0,0.59,0.0068,0.0013,0.0159,True,
+amount_cents,Importe,Propia,numeric,Parte decimal del importe,1.0,0.6742,0.0034,0.0084,0.0224,True,
+amount_sub_cent,Importe,Propia,numeric,"1 si tiene más de dos decimales, compatible con cambio de divisa",1.0,0.6363,0.0012,0.0037,0.0019,True,
+amount_product_ratio_30d,Importe,Propia,numeric,Importe entre la media del mismo producto en 30 días,1.0,0.6429,0.4676,0.0654,0.0549,False,cambia demasiado dentro de train
+hour,Tiempo,Propia,numeric,"Hora del día, según el reloj del dataset",1.0,0.5648,0.0079,0.0197,0.0056,True,
+hour_sin,Tiempo,Propia,numeric,Hora como posición en un círculo (seno),1.0,0.5506,0.0022,0.0097,0.0012,True,
+hour_cos,Tiempo,Propia,numeric,Hora como posición en un círculo (coseno),1.0,0.5224,0.0098,0.0265,0.0066,True,
+weekday,Tiempo,Propia,numeric,Día dentro de un ciclo de siete; no se sabe cuál es lunes,1.0,0.4995,0.0008,0.0077,0.0035,False,no ordena el periodo siguiente
+client_count_1h,Cliente,Propia,numeric,Operaciones del cliente en la hora anterior,0.999,0.5838,0.0079,0.0279,0.028,True,
+client_count_24h,Cliente,Propia,numeric,Operaciones del cliente en las 24 horas anteriores,0.999,0.6298,0.0092,0.0352,0.0268,True,
+client_count_7d,Cliente,Propia,numeric,Operaciones del cliente en los 7 días anteriores,0.999,0.6506,0.0076,0.0338,0.0271,True,
+client_count_30d,Cliente,Propia,numeric,Operaciones del cliente en los 30 días anteriores,0.999,0.6024,0.0076,0.0284,0.0349,True,
+client_amount_24h,Cliente,Propia,numeric,Importe gastado por el cliente en las 24 horas anteriores,0.999,0.6254,0.0105,0.0327,0.0272,False,equivale a client_count_24h
+client_hours_since_previous,Cliente,Propia,numeric,"Horas desde su operación anterior, hasta 30 días",0.597,0.6606,0.005,0.0089,0.0218,True,
+client_amount_mean_30d,Cliente,Propia,numeric,Importe medio del cliente en 30 días,0.597,0.6101,0.0049,0.0028,0.0179,True,
+client_amount_max_30d,Cliente,Propia,numeric,Importe máximo del cliente en 30 días,0.597,0.5892,0.0053,0.0061,0.0141,True,
+client_amount_ratio_30d,Cliente,Propia,numeric,Importe entre el importe medio del cliente,0.597,0.559,0.0023,0.0026,0.0114,True,
+client_amount_deviation_30d,Cliente,Propia,numeric,"Desviaciones típicas respecto a su media, con dos o más",0.4033,0.5852,0.0009,0.0024,0.0085,True,
+client_same_amount_30d,Cliente,Propia,numeric,Operaciones anteriores del cliente con el mismo importe,0.999,0.5522,0.0081,0.0245,0.0268,True,
+client_new_product,Cliente,Propia,numeric,1 si el cliente no había usado ese producto en 30 días,0.597,0.5556,0.0009,0.0004,0.014,True,
+client_new_device,Cliente,Propia,numeric,1 si el cliente no había usado ese dispositivo en 30 días,0.0965,0.6345,0.0009,0.0014,0.0166,True,
+client_new_email,Cliente,Propia,numeric,1 si el cliente no había usado ese dominio de email en 30 días,0.4797,0.5494,0.002,0.0015,0.002,True,
+card_count_1h,Tarjeta,Propia,numeric,Operaciones de la tarjeta en la hora anterior,1.0,0.5472,0.0083,0.0127,0.0014,True,
+card_count_24h,Tarjeta,Propia,numeric,Operaciones de la tarjeta en las 24 horas anteriores,1.0,0.5482,0.01,0.0175,0.0059,True,
+card_clients_24h,Tarjeta,Propia,numeric,Clientes distintos de la tarjeta en las 24 horas anteriores,1.0,0.5981,0.0079,0.0087,0.0046,False,equivale a card_count_24h
+card_hours_since_previous,Tarjeta,Propia,numeric,Horas desde la operación anterior de la tarjeta,0.9726,0.5747,0.0041,0.0059,0.01,True,
+card_amount_ratio_30d,Tarjeta,Propia,numeric,Importe entre el importe medio de la tarjeta en 30 días,0.9726,0.5641,0.0041,0.0026,0.0074,True,
+card_new_address,Tarjeta,Propia,numeric,1 si la tarjeta no había usado esa dirección en 30 días,0.8584,0.6527,0.0007,0.0037,0.011,True,
+device_count_24h,Uso del dispositivo,Propia,numeric,Operaciones del dispositivo en las 24 horas anteriores,0.18,0.6945,0.0148,0.0592,0.0546,True,
+device_cards_24h,Uso del dispositivo,Propia,numeric,Tarjetas distintas del dispositivo en las 24 horas anteriores,0.18,0.6948,0.0082,0.0612,0.053,False,equivale a device_count_24h
+card_share_30d,Frecuencia,Propia,numeric,Parte de las operaciones de 30 días que son de esa tarjeta,1.0,0.5647,0.0162,0.0224,0.036,True,
+address_share_30d,Frecuencia,Propia,numeric,Parte de las operaciones de 30 días que son de esa dirección,0.882,0.6733,0.4899,0.1359,0.2013,False,cambia demasiado dentro de train
+email_share_30d,Frecuencia,Propia,numeric,Parte de las operaciones de 30 días que son de ese dominio,0.8427,0.5086,4.135,2.0373,1.6318,False,cambia demasiado dentro de train
+device_share_30d,Frecuencia,Propia,numeric,Parte de las operaciones de 30 días que son de ese dispositivo,0.18,0.6933,0.1373,0.0368,0.0678,True,
+emails_match,Email,Básica,numeric,1 si comprador y destinatario usan el mismo dominio,0.1682,0.674,0.0011,0.0014,0.0394,True,
+purchaser_email,Email,Básica,categorical,"Dominio del comprador, corregido",0.8427,0.5791,0.005,0.0038,0.0095,True,
+recipient_email,Email,Básica,categorical,"Dominio del destinatario, corregido",0.1827,0.6878,0.0029,0.0032,0.0492,True,
+product,Operación,Básica,categorical,Código de producto,1.0,0.6928,0.0039,0.0054,0.0678,True,
+card_network,Operación,Básica,categorical,Red de la tarjeta,1.0,0.4849,0.0016,0.0005,0.0327,False,no ordena el periodo siguiente
+card_type,Operación,Básica,categorical,"Débito, crédito o cargo; vacío si es ambiguo",0.9999,0.6266,0.0049,0.0003,0.0246,True,
+card2,Operación,Básica,numeric,Atributo anonimizado,0.9861,0.5877,0.0172,0.0061,0.01,True,
+card3,Operación,Básica,numeric,Atributo anonimizado,1.0,0.6549,0.0024,0.0042,0.026,True,
+card5,Operación,Básica,numeric,Atributo anonimizado,0.995,0.6153,0.0473,0.0152,0.0104,True,
+country_code,Operación,Básica,numeric,País codificado,0.882,0.6566,0.0006,0.0049,0.0015,True,
+dist1,Operación,Básica,numeric,Distancia entre ubicaciones; atribuido,0.4194,0.5957,0.0155,0.008,0.007,True,
+dist2,Operación,Básica,numeric,Distancia entre ubicaciones; atribuido,0.0577,0.5525,0.0291,0.01,0.0113,True,
+device_type,Dispositivo,Básica,categorical,Ordenador o móvil,0.1802,0.6926,0.0001,0.0007,0.0482,True,
+os_family,Dispositivo,Básica,categorical,Familia del sistema operativo,0.0716,0.5352,0.0025,0.0017,0.0506,True,
+browser_family,Dispositivo,Básica,categorical,Familia del navegador,0.1798,0.6922,0.0008,0.0008,0.0509,True,
+screen_pixels,Dispositivo,Básica,numeric,Píxeles de la pantalla,0.0674,0.5366,0.0024,0.004,0.0614,True,
+id_01,Identidad anónima,Proveedor,numeric,Atributo numérico anonimizado,0.1839,0.6971,0.0042,0.0018,0.0557,True,
+id_02,Identidad anónima,Proveedor,numeric,Atributo numérico anonimizado,0.1803,0.6893,0.0158,0.0073,0.0552,True,
+id_03,Identidad anónima,Proveedor,numeric,Atributo numérico anonimizado,0.0848,0.6328,0.0,0.0,0.0227,True,
+id_04,Identidad anónima,Proveedor,numeric,Atributo numérico anonimizado,0.0848,0.632,0.0,0.0,0.0226,True,
+id_05,Identidad anónima,Proveedor,numeric,Atributo numérico anonimizado,0.1759,0.6884,0.0015,0.0009,0.048,True,
+id_06,Identidad anónima,Proveedor,numeric,Atributo numérico anonimizado,0.1759,0.689,0.0006,0.0032,0.0511,True,
+id_07,Identidad anónima,Proveedor,numeric,Atributo numérico anonimizado,0.0062,0.5054,0.0009,0.0011,0.0025,False,casi siempre ausente
+id_08,Identidad anónima,Proveedor,numeric,Atributo numérico anonimizado,0.0062,0.5035,0.001,0.0007,0.0025,False,casi siempre ausente
+id_09,Identidad anónima,Proveedor,numeric,Atributo numérico anonimizado,0.0952,0.6467,0.0001,0.0,0.0253,True,
+id_10,Identidad anónima,Proveedor,numeric,Atributo numérico anonimizado,0.0952,0.6457,0.0,0.0,0.0253,True,
+id_11,Identidad anónima,Proveedor,numeric,Atributo numérico anonimizado,0.1803,0.6886,0.0,0.0004,0.0466,True,
+id_13,Identidad anónima,Proveedor,numeric,Atributo numérico anonimizado,0.1695,0.6787,0.3452,0.4308,0.3148,False,cambia demasiado dentro de train
+id_14,Identidad anónima,Proveedor,numeric,Atributo numérico anonimizado,0.0761,0.5364,0.0026,0.0015,0.045,True,
+id_17,Identidad anónima,Proveedor,numeric,Atributo numérico anonimizado,0.1787,0.6926,0.0038,0.0029,0.0595,True,
+id_18,Identidad anónima,Proveedor,numeric,Atributo numérico anonimizado,0.0574,0.5552,0.0009,0.0002,0.0402,True,
+id_19,Identidad anónima,Proveedor,numeric,Atributo numérico anonimizado,0.1786,0.6893,0.0053,0.0028,0.0669,True,
+id_20,Identidad anónima,Proveedor,numeric,Atributo numérico anonimizado,0.1786,0.6927,0.0118,0.0327,0.0837,True,
+id_21,Identidad anónima,Proveedor,numeric,Atributo numérico anonimizado,0.0062,0.5042,0.0007,0.0007,0.0098,False,casi siempre ausente
+id_22,Identidad anónima,Proveedor,numeric,Atributo numérico anonimizado,0.0062,0.5032,0.0001,0.0003,0.0023,False,casi siempre ausente
+id_24,Identidad anónima,Proveedor,numeric,Atributo numérico anonimizado,0.0055,0.5052,0.0001,0.0006,0.0031,False,casi siempre ausente
+id_25,Identidad anónima,Proveedor,numeric,Atributo numérico anonimizado,0.0061,0.5044,0.0004,0.0006,0.0024,False,casi siempre ausente
+id_26,Identidad anónima,Proveedor,numeric,Atributo numérico anonimizado,0.0062,0.5054,0.001,0.001,0.0049,False,casi siempre ausente
+id_32,Identidad anónima,Proveedor,numeric,Atributo numérico anonimizado,0.0716,0.5358,0.0031,0.0028,0.0509,True,
+id_12,Identidad anónima,Proveedor,categorical,Atributo anonimizado,0.1839,0.6901,0.0004,0.0022,0.0531,True,
+id_15,Identidad anónima,Proveedor,categorical,Atributo anonimizado,0.1803,0.6947,0.002,0.0015,0.0488,True,
+id_16,Identidad anónima,Proveedor,categorical,Atributo anonimizado,0.1607,0.6669,0.0005,0.0003,0.0476,True,
+id_23,Identidad anónima,Proveedor,categorical,Atributo anonimizado,0.0062,0.5053,0.0002,0.0003,0.0019,False,casi siempre ausente
+id_27,Identidad anónima,Proveedor,categorical,Atributo anonimizado,0.0062,0.5054,0.0,0.0003,0.0019,False,casi siempre ausente
+id_28,Identidad anónima,Proveedor,categorical,Atributo anonimizado,0.1803,0.6966,0.0,0.0008,0.0469,True,
+id_29,Identidad anónima,Proveedor,categorical,Atributo anonimizado,0.1803,0.6968,0.0,0.0009,0.0468,True,
+id_34,Identidad anónima,Proveedor,categorical,Atributo anonimizado,0.0715,0.5358,0.0025,0.0019,0.1766,True,
+id_35,Identidad anónima,Proveedor,categorical,Atributo anonimizado,0.1803,0.6944,0.0035,0.0039,0.0613,True,
+id_36,Identidad anónima,Proveedor,categorical,Atributo anonimizado,0.1803,0.6897,0.0001,0.0005,0.0495,True,
+id_37,Identidad anónima,Proveedor,categorical,Atributo anonimizado,0.1803,0.6885,0.0004,0.0004,0.0486,True,
+id_38,Identidad anónima,Proveedor,categorical,Atributo anonimizado,0.1803,0.6924,0.0133,0.0006,0.047,True,
+has_identity,Ausencia,Propia,numeric,1 si hay datos de identidad,1.0,0.6888,0.0,0.0004,0.0525,True,
+missing_deltas,Ausencia,Propia,numeric,Columnas D ausentes,1.0,0.6717,0.1916,0.0813,0.1966,True,
+missing_matches,Ausencia,Propia,numeric,Columnas M ausentes,1.0,0.7157,0.3995,0.1123,0.1846,False,cambia demasiado dentro de train
+C1,Recuentos C,Proveedor,numeric,Recuento del proveedor; atribuido,1.0,0.5897,0.0008,0.0016,0.004,True,
+C2,Recuentos C,Proveedor,numeric,Recuento del proveedor; atribuido,1.0,0.6095,0.0002,0.0025,0.0019,True,
+C3,Recuentos C,Proveedor,numeric,Recuento del proveedor; atribuido,1.0,0.5011,0.0,0.0,0.0584,True,
+C4,Recuentos C,Proveedor,numeric,Recuento del proveedor; atribuido,1.0,0.7008,0.0007,0.001,0.0376,True,
+C5,Recuentos C,Proveedor,numeric,Recuento del proveedor; atribuido,1.0,0.6626,0.0002,0.0021,0.013,True,
+C6,Recuentos C,Proveedor,numeric,Recuento del proveedor; atribuido,1.0,0.5489,0.0002,0.0011,0.0025,True,
+C7,Recuentos C,Proveedor,numeric,Recuento del proveedor; atribuido,1.0,0.6566,0.0002,0.0035,0.0061,True,
+C8,Recuentos C,Proveedor,numeric,Recuento del proveedor; atribuido,1.0,0.7055,0.0,0.0005,0.046,False,equivale a has_identity
+C9,Recuentos C,Proveedor,numeric,Recuento del proveedor; atribuido,1.0,0.6926,0.0238,0.0187,0.0135,True,
+C10,Recuentos C,Proveedor,numeric,Recuento del proveedor; atribuido,1.0,0.702,0.0001,0.0005,0.0521,True,
+C11,Recuentos C,Proveedor,numeric,Recuento del proveedor; atribuido,1.0,0.5897,0.0008,0.0008,0.0097,True,
+C12,Recuentos C,Proveedor,numeric,Recuento del proveedor; atribuido,1.0,0.6707,0.0319,0.0122,0.0671,True,
+C13,Recuentos C,Proveedor,numeric,Recuento del proveedor; atribuido,1.0,0.6432,0.0022,0.008,0.0455,True,
+C14,Recuentos C,Proveedor,numeric,Recuento del proveedor; atribuido,1.0,0.6361,0.0009,0.0022,0.0065,True,
+D1,Diferencias D,Proveedor,numeric,Días entre eventos; atribuido,0.999,0.6474,0.012,0.0385,0.0362,True,
+D2,Diferencias D,Proveedor,numeric,Días entre eventos; atribuido,0.5456,0.6597,0.0179,0.0221,0.0202,True,
+D3,Diferencias D,Proveedor,numeric,Días entre eventos; atribuido,0.5826,0.6486,0.0036,0.0067,0.0055,True,
+D4,Diferencias D,Proveedor,numeric,Días entre eventos; atribuido,0.7851,0.6093,0.0295,0.0427,0.1121,True,
+D5,Diferencias D,Proveedor,numeric,Días entre eventos; atribuido,0.5159,0.6851,0.0031,0.0049,0.0125,True,
+D6,Diferencias D,Proveedor,numeric,Días entre eventos; atribuido,0.1202,0.6452,0.0012,0.0063,0.1163,True,
+D7,Diferencias D,Proveedor,numeric,Días entre eventos; atribuido,0.0633,0.6233,0.0006,0.0022,0.0425,True,
+D8,Diferencias D,Proveedor,numeric,Días entre eventos; atribuido,0.0952,0.6514,0.0011,0.0038,0.0312,True,
+D10,Diferencias D,Proveedor,numeric,Días entre eventos; atribuido,0.9329,0.653,0.0262,0.0399,0.1224,True,
+D11,Diferencias D,Proveedor,numeric,Días entre eventos; atribuido,0.5554,0.6888,0.3145,0.1193,0.1421,False,cambia demasiado dentro de train
+D12,Diferencias D,Proveedor,numeric,Días entre eventos; atribuido,0.1125,0.6464,0.0009,0.0065,0.0109,False,equivale a D6
+D13,Diferencias D,Proveedor,numeric,Días entre eventos; atribuido,0.107,0.6368,0.0019,0.0057,0.1352,True,
+D14,Diferencias D,Proveedor,numeric,Días entre eventos; atribuido,0.1031,0.6488,0.0018,0.0069,0.1204,True,
+D15,Diferencias D,Proveedor,numeric,Días entre eventos; atribuido,0.92,0.6466,0.0715,0.0683,0.2093,True,
+M1,Coincidencias M,Proveedor,numeric,1 si coinciden los datos,0.558,0.6695,0.3013,0.1255,0.0366,False,cambia demasiado dentro de train
+M2,Coincidencias M,Proveedor,numeric,1 si coinciden los datos,0.558,0.6732,0.3017,0.1255,0.0404,False,cambia demasiado dentro de train
+M3,Coincidencias M,Proveedor,numeric,1 si coinciden los datos,0.558,0.677,0.3017,0.1258,0.038,False,cambia demasiado dentro de train
+M5,Coincidencias M,Proveedor,numeric,1 si coinciden los datos,0.4448,0.5416,0.0004,0.0007,0.0129,True,
+M6,Coincidencias M,Proveedor,numeric,1 si coinciden los datos,0.7716,0.6911,0.0001,0.001,0.0373,True,
+M7,Coincidencias M,Proveedor,numeric,1 si coinciden los datos,0.4408,0.6459,0.3449,0.0745,0.0368,False,cambia demasiado dentro de train
+M8,Coincidencias M,Proveedor,numeric,1 si coinciden los datos,0.4408,0.6486,0.3451,0.0746,0.037,False,cambia demasiado dentro de train
+M9,Coincidencias M,Proveedor,numeric,1 si coinciden los datos,0.4408,0.6487,0.3457,0.0746,0.0396,False,cambia demasiado dentro de train
+M4,Coincidencias M,Proveedor,categorical,Tipo de coincidencia,0.5629,0.6552,0.0004,0.0039,0.0131,True,
+V1,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.5554,0.6681,0.2965,0.0906,0.0388,False,cambia demasiado dentro de train
+V2,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.5554,0.6685,0.2969,0.0914,0.039,False,cambia demasiado dentro de train
+V3,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.5554,0.6742,0.2971,0.0913,0.0395,False,cambia demasiado dentro de train
+V4,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.5554,0.6655,0.299,0.0908,0.0392,False,cambia demasiado dentro de train
+V5,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.5554,0.6644,0.2988,0.0907,0.0389,False,cambia demasiado dentro de train
+V6,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.5554,0.6671,0.2967,0.0911,0.0389,False,cambia demasiado dentro de train
+V7,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.5554,0.6716,0.2968,0.091,0.0394,False,cambia demasiado dentro de train
+V8,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.5554,0.6705,0.2967,0.0909,0.0392,False,cambia demasiado dentro de train
+V9,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.5554,0.674,0.2966,0.0909,0.0388,False,cambia demasiado dentro de train
+V10,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.5554,0.7081,0.2974,0.0935,0.039,False,cambia demasiado dentro de train
+V11,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.5554,0.7079,0.2974,0.0936,0.0391,False,cambia demasiado dentro de train
+V12,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9329,0.6376,0.03,0.0161,0.0444,True,
+V13,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9329,0.6379,0.0296,0.0165,0.0441,True,
+V14,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9329,0.5382,0.0027,0.0031,0.0439,False,equivale a V65
+V15,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9329,0.685,0.0029,0.0073,0.0474,False,equivale a V94
+V16,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9329,0.6849,0.0032,0.0074,0.0478,False,equivale a V94
+V17,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9329,0.6942,0.0039,0.0073,0.1541,False,equivale a V18
+V18,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9329,0.6942,0.0038,0.0072,0.1543,True,
+V19,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9329,0.5523,0.0037,0.0049,0.0514,True,
+V20,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9329,0.5575,0.0041,0.0045,0.0499,True,
+V21,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9329,0.691,0.0038,0.0078,0.1487,False,equivale a V18
+V22,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9329,0.6909,0.0038,0.008,0.1484,False,equivale a V18
+V23,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9329,0.5912,0.0029,0.0031,0.0458,True,
+V24,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9329,0.586,0.0027,0.0031,0.0447,True,
+V25,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9329,0.5432,0.0027,0.0031,0.0447,True,
+V26,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9329,0.5444,0.0027,0.0032,0.0444,True,
+V27,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9329,0.5384,0.0027,0.0031,0.1249,False,equivale a V68
+V28,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9329,0.5384,0.0027,0.0031,0.1247,False,equivale a V68
+V29,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9329,0.6639,0.0027,0.0047,0.0548,False,equivale a V90
+V30,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9329,0.664,0.0028,0.005,0.055,True,
+V31,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9329,0.6831,0.0028,0.0065,0.1399,False,equivale a V72
+V32,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9329,0.6829,0.0028,0.0066,0.1405,False,equivale a V72
+V33,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9329,0.694,0.0032,0.0061,0.0491,False,equivale a V94
+V34,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9329,0.6975,0.0049,0.0044,0.0523,False,equivale a V94
+V35,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.7851,0.6067,0.0404,0.0266,0.0277,True,
+V36,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.7851,0.6086,0.0382,0.0249,0.027,True,
+V37,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.7851,0.6208,0.0048,0.0109,0.0277,True,
+V38,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.7851,0.6332,0.005,0.0109,0.0292,True,
+V39,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.7851,0.7004,0.0049,0.0116,0.1267,False,equivale a V40
+V40,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.7851,0.701,0.005,0.0116,0.1268,True,
+V41,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.7851,0.5326,0.0047,0.0099,0.027,True,
+V42,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.7851,0.6979,0.0048,0.0115,0.1202,False,equivale a V40
+V43,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.7851,0.699,0.0048,0.0115,0.1209,False,equivale a V40
+V44,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.7851,0.6477,0.0048,0.0103,0.0272,True,
+V45,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.7851,0.6543,0.0049,0.0104,0.0273,True,
+V46,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.7851,0.5765,0.005,0.0103,0.027,True,
+V47,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.7851,0.5879,0.0058,0.0109,0.027,True,
+V48,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.7851,0.6326,0.0049,0.0138,0.0373,False,equivale a V49
+V49,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.7851,0.6332,0.0049,0.0138,0.0373,True,
+V50,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.7851,0.6977,0.0049,0.0119,0.1075,True,
+V51,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.7851,0.7063,0.0048,0.0119,0.03,False,equivale a V52
+V52,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.7851,0.7072,0.0055,0.0114,0.0316,True,
+V53,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9273,0.6477,0.0349,0.0167,0.0549,True,
+V54,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9273,0.657,0.0327,0.0158,0.0526,True,
+V55,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9273,0.6022,0.0032,0.0007,0.0541,True,
+V56,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9273,0.6142,0.0032,0.0012,0.0553,True,
+V57,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9273,0.6859,0.0028,0.0058,0.0554,False,equivale a V94
+V58,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9273,0.6878,0.0027,0.0055,0.0557,False,equivale a V94
+V59,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9273,0.6901,0.0039,0.0054,0.1701,False,equivale a V18
+V60,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9273,0.6931,0.0039,0.0049,0.1699,False,equivale a V18
+V61,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9273,0.597,0.0036,0.0051,0.0595,True,
+V62,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9273,0.6088,0.0038,0.0041,0.0576,True,
+V63,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9273,0.6876,0.0038,0.0051,0.1636,False,equivale a V18
+V64,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9273,0.6902,0.0038,0.0052,0.1636,False,equivale a V18
+V65,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9273,0.5637,0.0027,0.0007,0.0519,True,
+V66,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9273,0.5892,0.0028,0.0007,0.0539,True,
+V67,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9273,0.5975,0.0028,0.0008,0.0536,True,
+V68,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9273,0.5639,0.0027,0.0007,0.1439,True,
+V69,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9273,0.68,0.0027,0.0018,0.0633,False,equivale a V70
+V70,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9273,0.681,0.0028,0.0021,0.0636,True,
+V71,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9273,0.6854,0.0028,0.0048,0.1534,False,equivale a V72
+V72,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9273,0.6873,0.0027,0.0046,0.1525,True,
+V73,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9273,0.6956,0.0037,0.0039,0.0565,False,equivale a V94
+V74,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.9273,0.7032,0.0064,0.0023,0.0607,False,equivale a V94
+V75,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.92,0.6361,0.0275,0.0248,0.0714,True,
+V76,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.92,0.6354,0.0253,0.0241,0.0719,True,
+V77,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.92,0.616,0.0004,0.0105,0.0734,True,
+V78,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.92,0.6284,0.0003,0.0103,0.0741,True,
+V79,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.92,0.6977,0.0003,0.0125,0.0746,False,equivale a V94
+V80,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.92,0.6926,0.0004,0.0109,0.189,False,equivale a V18
+V81,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.92,0.6932,0.0003,0.0107,0.1894,False,equivale a V18
+V82,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.92,0.5797,0.0034,0.0098,0.0743,True,
+V83,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.92,0.5926,0.003,0.0095,0.0733,True,
+V84,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.92,0.6883,0.0003,0.011,0.1821,False,equivale a V18
+V85,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.92,0.69,0.0003,0.0115,0.183,False,equivale a V18
+V86,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.92,0.6368,0.0003,0.0092,0.0722,True,
+V87,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.92,0.6459,0.0004,0.0096,0.072,True,
+V88,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.92,0.5464,0.0003,0.0092,0.0713,True,
+V89,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.92,0.5466,0.0003,0.0094,0.1497,False,equivale a V68
+V90,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.92,0.6668,0.0004,0.0127,0.0851,True,
+V91,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.92,0.6673,0.0004,0.0128,0.0851,False,equivale a V70
+V92,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.92,0.6846,0.0003,0.0115,0.1629,False,equivale a V72
+V93,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.92,0.6865,0.0003,0.0115,0.1629,False,equivale a V72
+V94,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.92,0.7054,0.001,0.0113,0.075,True,
+V95,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5924,0.0022,0.0147,0.0007,True,
+V96,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5096,0.0074,0.0209,0.0013,False,equivale a V127
+V97,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5917,0.0066,0.0161,0.0009,True,
+V98,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5162,0.0002,0.0149,0.0003,True,
+V99,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5454,0.0036,0.0224,0.0029,False,equivale a V130
+V100,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5127,0.0038,0.0166,0.0007,False,equivale a V131
+V101,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5785,0.0049,0.0149,0.0003,False,equivale a V132
+V102,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5917,0.0155,0.0149,0.002,True,
+V103,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.586,0.0105,0.0149,0.0006,False,equivale a V134
+V104,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5137,0.0,0.015,0.0043,True,
+V105,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5208,0.0003,0.0153,0.0061,True,
+V106,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5206,0.0001,0.015,0.0045,True,
+V107,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5,0.0,0.0147,0.0,False,no ordena el periodo siguiente
+V108,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5237,0.0002,0.0148,0.0003,True,
+V109,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5208,0.0005,0.0151,0.0012,True,
+V110,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5233,0.0001,0.0148,0.0005,True,
+V111,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5271,0.0003,0.0156,0.0002,True,
+V112,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5302,0.0005,0.0151,0.0004,True,
+V113,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5275,0.0001,0.0153,0.0003,True,
+V114,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5307,0.0001,0.0149,0.001,True,
+V115,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5321,0.0006,0.0191,0.0021,True,
+V116,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5321,0.0001,0.0162,0.0013,True,
+V117,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5063,0.0004,0.0148,0.0001,True,
+V118,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.506,0.0004,0.0149,0.0002,True,
+V119,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5062,0.0002,0.0149,0.0002,True,
+V120,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.501,0.0001,0.0148,0.0002,True,
+V121,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.502,0.0003,0.0152,0.0006,True,
+V122,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5008,0.0001,0.0152,0.0005,True,
+V123,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5505,0.0,0.0147,0.0012,True,
+V124,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5459,0.0003,0.0155,0.0018,True,
+V125,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5516,0.0,0.0149,0.0011,True,
+V126,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5901,0.0019,0.0148,0.001,False,equivale a V95
+V127,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5324,0.0038,0.0211,0.002,True,
+V128,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5884,0.0043,0.0161,0.0012,False,equivale a V97
+V129,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5161,0.0004,0.0148,0.0003,False,equivale a V98
+V130,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.552,0.0023,0.0217,0.0027,True,
+V131,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5327,0.0039,0.0169,0.001,True,
+V132,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5786,0.0049,0.0149,0.0003,True,
+V133,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5915,0.0125,0.0151,0.0029,False,equivale a V102
+V134,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5861,0.0099,0.0149,0.0006,True,
+V135,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5137,0.0,0.015,0.0043,False,equivale a V104
+V136,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5207,0.0,0.0152,0.0061,False,equivale a V105
+V137,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5206,0.0,0.015,0.0044,False,equivale a V106
+V138,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0753,0.5362,0.0037,0.0011,0.0573,True,
+V139,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0753,0.5373,0.003,0.0018,0.0602,False,equivale a V140
+V140,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0753,0.5374,0.0035,0.0016,0.0604,True,
+V141,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0753,0.5363,0.0038,0.0013,0.0576,False,equivale a V142
+V142,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0753,0.5364,0.0032,0.0016,0.0577,True,
+V143,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0753,0.5368,0.003,0.0012,0.067,False,equivale a V165
+V144,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0753,0.5369,0.0033,0.0013,0.0716,False,equivale a V145
+V145,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0753,0.5372,0.0032,0.0025,0.069,True,
+V146,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0753,0.5371,0.0029,0.0012,0.0584,False,equivale a V147
+V147,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0753,0.5371,0.0034,0.0015,0.0585,True,
+V148,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0753,0.5371,0.0031,0.0028,0.06,True,
+V149,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0753,0.5372,0.0034,0.0028,0.0604,False,equivale a V158
+V150,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0753,0.5378,0.0029,0.0032,0.0643,True,
+V151,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0753,0.5371,0.0028,0.0014,0.0664,False,equivale a V152
+V152,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0753,0.5374,0.003,0.0073,0.0672,True,
+V153,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0753,0.5369,0.0032,0.0021,0.0595,False,equivale a V148
+V154,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0753,0.537,0.0033,0.0026,0.0597,False,equivale a V148
+V155,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0753,0.5371,0.003,0.0024,0.0599,False,equivale a V158
+V156,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0753,0.5372,0.0031,0.0025,0.0603,False,equivale a V158
+V157,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0753,0.5373,0.0031,0.0029,0.0603,False,equivale a V158
+V158,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0753,0.5374,0.0032,0.0036,0.0607,True,
+V159,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0753,0.5363,0.0027,0.0012,0.0675,True,
+V160,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0753,0.536,0.0176,0.0013,0.0777,True,
+V161,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0753,0.5362,0.0034,0.0012,0.0576,False,equivale a V142
+V162,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0753,0.5364,0.0032,0.0013,0.0576,False,equivale a V142
+V163,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0753,0.5363,0.0035,0.0012,0.0576,False,equivale a V142
+V164,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0753,0.5372,0.003,0.0012,0.071,False,equivale a V165
+V165,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0753,0.5374,0.0042,0.0015,0.0694,True,
+V166,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0753,0.5369,0.0029,0.0016,0.0718,False,equivale a V145
+V167,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1797,0.7034,0.0001,0.0016,0.0478,True,
+V168,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1797,0.704,0.0002,0.0009,0.048,True,
+V169,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1798,0.6891,0.0002,0.0025,0.0466,True,
+V170,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1798,0.7031,0.0001,0.0023,0.0471,False,equivale a V171
+V171,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1798,0.7043,0.0001,0.0017,0.0468,True,
+V172,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1797,0.6882,0.0001,0.0015,0.0483,False,equivale a V205
+V173,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1797,0.6886,0.0003,0.002,0.0479,True,
+V174,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1798,0.6881,0.0002,0.0007,0.0472,False,equivale a V210
+V175,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1798,0.688,0.0,0.0011,0.0475,False,equivale a V210
+V176,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1797,0.6996,0.0003,0.0019,0.0483,True,
+V177,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1797,0.7026,0.0,0.0015,0.0482,False,equivale a V211
+V178,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1797,0.7038,0.0001,0.0011,0.0481,False,equivale a V212
+V179,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1797,0.7036,0.0001,0.0012,0.0481,False,equivale a V212
+V180,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1798,0.6923,0.0002,0.0005,0.0464,True,
+V181,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1797,0.6919,0.0001,0.0006,0.0471,True,
+V182,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1797,0.6921,0.0002,0.0007,0.0471,False,equivale a V180
+V183,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1797,0.6922,0.0002,0.0007,0.0471,True,
+V184,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1798,0.6926,0.0001,0.0004,0.0464,False,equivale a V185
+V185,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1798,0.6926,0.0001,0.0004,0.0464,True,
+V186,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1797,0.7012,0.0001,0.0014,0.0483,True,
+V187,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1797,0.7028,0.0002,0.0011,0.0481,True,
+V188,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1798,0.7017,0.0,0.0016,0.0481,False,equivale a V189
+V189,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1798,0.7026,0.0,0.0015,0.0475,True,
+V190,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1797,0.7035,0.0001,0.0011,0.0481,True,
+V191,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1797,0.692,0.0,0.0013,0.0473,True,
+V192,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1797,0.6926,0.0,0.0022,0.0473,True,
+V193,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1797,0.6921,0.0,0.0016,0.0473,True,
+V194,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1798,0.6935,0.0,0.0022,0.0467,False,equivale a V195
+V195,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1798,0.6937,0.0001,0.002,0.0465,True,
+V196,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1797,0.6909,0.0007,0.0011,0.0474,True,
+V197,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1798,0.6927,0.0002,0.0019,0.047,False,equivale a V198
+V198,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1798,0.6929,0.0004,0.0018,0.0466,True,
+V199,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1797,0.7054,0.0,0.0011,0.048,True,
+V200,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1798,0.7046,0.0001,0.0018,0.0482,False,equivale a V201
+V201,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1798,0.7057,0.0001,0.0017,0.0476,True,
+V202,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1797,0.7031,0.0002,0.0012,0.0495,False,equivale a V167
+V203,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1797,0.7031,0.0002,0.001,0.0496,True,
+V204,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1797,0.7038,0.0002,0.001,0.0498,False,equivale a V168
+V205,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1797,0.6883,0.0001,0.0014,0.0473,True,
+V206,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1797,0.6886,0.0002,0.002,0.0474,False,equivale a V173
+V207,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1797,0.6878,0.0001,0.0012,0.0482,True,
+V208,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1798,0.6876,0.0,0.0011,0.0476,False,equivale a V210
+V209,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1798,0.687,0.0002,0.0009,0.0474,False,equivale a V210
+V210,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1798,0.6881,0.0,0.0009,0.0474,True,
+V211,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1797,0.7026,0.0001,0.0011,0.0485,True,
+V212,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1797,0.7038,0.0,0.001,0.0486,True,
+V213,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1797,0.7036,0.0002,0.0011,0.0489,False,equivale a V212
+V214,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1797,0.6918,0.0001,0.0007,0.0476,False,equivale a V181
+V215,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1797,0.6921,0.0006,0.0008,0.048,False,equivale a V180
+V216,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1797,0.6922,0.0002,0.0008,0.048,False,equivale a V183
+V217,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6949,0.0001,0.0026,0.0446,True,
+V218,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6963,0.0001,0.0018,0.0451,True,
+V219,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6962,0.0001,0.0022,0.0447,True,
+V220,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1812,0.6874,0.0002,0.0028,0.0474,True,
+V221,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1812,0.7027,0.0002,0.0025,0.0474,False,equivale a V222
+V222,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1812,0.7051,0.0002,0.0024,0.0475,True,
+V223,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6771,0.0005,0.0021,0.0449,False,equivale a V266
+V224,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6806,0.0003,0.0019,0.045,True,
+V225,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.68,0.0001,0.0012,0.0447,True,
+V226,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6788,0.0004,0.0011,0.0438,True,
+V227,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1812,0.6886,0.0,0.0026,0.0482,True,
+V228,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6904,0.0001,0.003,0.0456,True,
+V229,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6925,0.0001,0.003,0.0458,True,
+V230,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6919,0.0001,0.0028,0.0454,True,
+V231,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6938,0.0001,0.0023,0.0452,False,equivale a V273
+V232,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6955,0.0,0.0023,0.0457,True,
+V233,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6947,0.0,0.0021,0.0454,False,equivale a V232
+V234,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1812,0.692,0.0005,0.0008,0.0474,True,
+V235,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6814,0.0002,0.0006,0.0438,False,equivale a V237
+V236,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.683,0.0004,0.0006,0.0438,False,equivale a V234
+V237,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6825,0.0002,0.0006,0.0438,True,
+V238,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1812,0.6912,0.0001,0.0008,0.0466,False,equivale a V239
+V239,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1812,0.6915,0.0002,0.0008,0.0467,True,
+V240,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6778,0.0,0.0006,0.0437,True,
+V241,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6777,0.0,0.0006,0.0437,True,
+V242,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6922,0.0,0.0021,0.0455,True,
+V243,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6937,0.0001,0.0018,0.0453,True,
+V244,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6923,0.0,0.0018,0.0455,True,
+V245,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1812,0.7003,0.0002,0.0013,0.0478,False,equivale a V259
+V246,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6945,0.0001,0.002,0.0454,True,
+V247,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6825,0.0001,0.0009,0.0442,True,
+V248,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6835,0.0,0.0014,0.0441,True,
+V249,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6834,0.0001,0.001,0.044,True,
+V250,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1812,0.6909,0.0001,0.0011,0.0467,False,equivale a V251
+V251,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1812,0.692,0.0001,0.0012,0.0466,True,
+V252,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6805,0.0008,0.0015,0.0441,True,
+V253,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.681,0.0015,0.0012,0.0438,True,
+V254,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6812,0.0008,0.0012,0.0438,True,
+V255,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1812,0.6905,0.0007,0.0012,0.047,False,equivale a V251
+V256,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1812,0.6911,0.0009,0.0012,0.0467,False,equivale a V251
+V257,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6964,0.0001,0.0021,0.0453,True,
+V258,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6975,0.0001,0.002,0.0451,True,
+V259,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1812,0.7049,0.0002,0.0017,0.0478,True,
+V260,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6816,0.0013,0.0026,0.0451,True,
+V261,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6844,0.0014,0.0027,0.0459,True,
+V262,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6838,0.0013,0.0023,0.0454,True,
+V263,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6944,0.0003,0.0017,0.0465,False,equivale a V217
+V264,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6959,0.0003,0.0015,0.0461,False,equivale a V218
+V265,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6957,0.0004,0.0014,0.0463,False,equivale a V219
+V266,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6771,0.0005,0.0021,0.0443,True,
+V267,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6791,0.0003,0.0021,0.0458,False,equivale a V224
+V268,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6773,0.0002,0.0013,0.0449,False,equivale a V225
+V269,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6776,0.0005,0.0007,0.044,True,
+V270,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1812,0.6881,0.0002,0.0021,0.048,False,equivale a V227
+V271,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1812,0.6884,0.0002,0.0019,0.0477,False,equivale a V227
+V272,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1812,0.6881,0.0001,0.0021,0.0478,False,equivale a V227
+V273,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6938,0.0003,0.0019,0.0461,True,
+V274,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6954,0.0001,0.0018,0.0461,False,equivale a V232
+V275,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6948,0.0001,0.0018,0.0461,False,equivale a V232
+V276,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6813,0.0002,0.0006,0.0443,False,equivale a V237
+V277,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6829,0.0004,0.0007,0.0444,False,equivale a V234
+V278,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.1657,0.6825,0.0003,0.0006,0.0443,False,equivale a V237
+V279,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5783,0.001,0.0005,0.0006,False,equivale a V306
+V280,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5904,0.0044,0.0007,0.0007,False,equivale a V308
+V281,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.999,0.5408,0.0072,0.0245,0.0267,True,
+V282,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.999,0.6461,0.008,0.0328,0.0272,False,equivale a V283
+V283,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.999,0.6554,0.009,0.0328,0.0272,True,
+V284,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5287,0.0002,0.0007,0.0003,False,equivale a V309
+V285,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5345,0.001,0.0024,0.0021,False,equivale a V310
+V286,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.4932,0.0005,0.0003,0.0001,False,no ordena el periodo siguiente
+V287,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5378,0.0006,0.0002,0.0002,False,equivale a V312
+V288,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.999,0.5324,0.0074,0.0237,0.027,False,equivale a V289
+V289,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.999,0.5326,0.0073,0.0242,0.0272,True,
+V290,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5458,0.0008,0.0013,0.001,True,
+V291,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5456,0.0095,0.0009,0.0029,True,
+V292,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5615,0.0027,0.0018,0.001,True,
+V293,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5612,0.0039,0.0003,0.0006,True,
+V294,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5984,0.0136,0.0009,0.0018,False,equivale a V317
+V295,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.583,0.0097,0.0009,0.0005,False,equivale a V318
+V296,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.999,0.5144,0.0075,0.0237,0.0303,True,
+V297,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5093,0.0001,0.0001,0.0033,True,
+V298,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5186,0.0003,0.0002,0.003,False,equivale a V320
+V299,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5169,0.0001,0.0001,0.0028,True,
+V300,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.999,0.5137,0.0072,0.0234,0.0285,False,equivale a V301
+V301,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.999,0.5169,0.0073,0.0235,0.0285,True,
+V302,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.6917,0.0,0.001,0.0471,False,equivale a has_identity
+V303,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.6941,0.0,0.0008,0.0472,False,equivale a has_identity
+V304,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.6928,0.0,0.0008,0.0471,False,equivale a has_identity
+V305,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5,0.0,0.0,0.0,False,no ordena el periodo siguiente
+V306,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5787,0.0006,0.0002,0.0015,True,
+V307,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5608,0.0011,0.0025,0.0016,True,
+V308,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5929,0.0011,0.0008,0.0007,True,
+V309,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5289,0.0004,0.0004,0.0004,True,
+V310,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.545,0.0004,0.0024,0.0046,True,
+V311,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.4932,0.0005,0.0003,0.0001,False,no ordena el periodo siguiente
+V312,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5444,0.001,0.0006,0.0017,True,
+V313,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.999,0.5306,0.0079,0.0237,0.0292,False,equivale a V289
+V314,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.999,0.5194,0.0082,0.0238,0.0311,True,
+V315,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.999,0.5279,0.0077,0.0238,0.0288,False,equivale a V289
+V316,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5612,0.0039,0.0003,0.0,False,equivale a V293
+V317,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5994,0.0094,0.0009,0.0022,True,
+V318,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5836,0.0082,0.0006,0.0016,True,
+V319,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5093,0.0001,0.0001,0.0033,False,equivale a V297
+V320,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5187,0.0002,0.0001,0.0031,True,
+V321,Vesta V,Proveedor,numeric,Variable derivada por Vesta,1.0,0.5167,0.0001,0.0001,0.0028,False,equivale a V299
+V322,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0758,0.5368,0.0028,0.0012,0.0589,True,
+V323,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0758,0.5368,0.0028,0.0013,0.0606,True,
+V324,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0758,0.5369,0.0028,0.0012,0.0599,True,
+V325,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0758,0.5363,0.003,0.0012,0.0581,True,
+V326,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0758,0.5361,0.0029,0.0015,0.0592,False,equivale a V335
+V327,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0758,0.5363,0.0028,0.0015,0.0585,True,
+V328,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0758,0.5363,0.0028,0.0012,0.058,True,
+V329,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0758,0.5365,0.0028,0.0013,0.0581,True,
+V330,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0758,0.5364,0.0028,0.0013,0.058,False,equivale a V329
+V331,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0758,0.5366,0.0029,0.0013,0.0607,False,equivale a V322
+V332,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0758,0.5366,0.003,0.0014,0.0621,False,equivale a V323
+V333,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0758,0.5365,0.0032,0.0013,0.0622,False,equivale a V324
+V334,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0758,0.5363,0.003,0.0012,0.0581,False,equivale a V325
+V335,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0758,0.5365,0.0028,0.0014,0.0592,True,
+V336,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0758,0.5362,0.0029,0.0015,0.0587,False,equivale a V327
+V337,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0758,0.5362,0.0028,0.0013,0.0585,False,equivale a V328
+V338,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0758,0.5362,0.0028,0.0014,0.0591,False,equivale a V329
+V339,Vesta V,Proveedor,numeric,Variable derivada por Vesta,0.0758,0.5364,0.0027,0.0012,0.0591,False,equivale a V329

@@ -100,6 +100,11 @@ class Settings(BaseSettings):
         """Typed and validated Parquet files."""
         return self.data_dir / "interim"
 
+    @property
+    def processed_dir(self) -> Path:
+        """Tables ready for training."""
+        return self.data_dir / "processed"
+
     @classmethod
     def settings_customise_sources(
         cls,

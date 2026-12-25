@@ -16,7 +16,9 @@ redistribuyen, por tamaño y por las condiciones de Kaggle.
    `test_transaction.csv` y `test_identity.csv`. `sample_submission.csv` no se utiliza.
 3. Ejecuta `uv run bankguard ingest`. Si un archivo está incompleto o alterado, lo indicará.
 
-Hacen falta unos 1,4 GB para los CSV y 0,1 GB para el Parquet.
+Después, `uv run bankguard features` calcula las variables de los modelos en `data/processed/ieee-cis/`.
+
+Hacen falta unos 1,4 GB para los CSV, 0,1 GB para el Parquet y 0,2 GB para las variables.
 
 ## Organización
 

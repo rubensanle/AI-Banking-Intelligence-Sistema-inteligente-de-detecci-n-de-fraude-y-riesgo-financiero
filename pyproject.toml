@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "bankguard-ai"
-version = "0.3.0"
+version = "0.4.0"
 description = "End-to-end banking fraud intelligence and analytics platform (educational simulation on public datasets)."
 readme = "README.md"
 # Single supported minor version: it is the one the lock file is validated on.
@@ -55,12 +55,14 @@ warehouse = [
     "dbt-postgres>=1.11",
     "psycopg[binary]>=3.3",
 ]
+# Phase 3: transformations fitted on the training partition and relevance measurements.
+features = ["scikit-learn>=1.10"]
 # Phase 4-6: modelling, tracking and explainability.
 ml = [
+    { include-group = "features" },
     "lightgbm>=4.7",
     "mlflow>=3.19",
     "optuna>=5.1",
-    "scikit-learn>=1.10",
     "xgboost>=3.5",
 ]
 xai = [
@@ -82,7 +84,7 @@ monitoring = [
 
 [tool.uv]
 # Grows with the phases: everything the current code and its tests need.
-default-groups = ["dev", "docs", "data", "notebooks", "warehouse"]
+default-groups = ["dev", "docs", "data", "features", "notebooks", "warehouse"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/bankguard"]
@@ -113,13 +115,14 @@ select = [
 convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "D103"]
+"tests/**" = ["S101", "S608", "D103"]
 "src/bankguard/cli.py" = ["T201"]
 "scripts/**" = ["T201"]
 "notebooks/**" = ["D", "T201"]
 # SQL is composed only from catalog names and quoted paths, never from user input.
 "src/bankguard/data/**" = ["S608"]
 "src/bankguard/eda/**" = ["S608"]
+"src/bankguard/features/**" = ["S608"]
 "src/bankguard/warehouse/**" = ["S608"]
 
 [tool.mypy]
@@ -131,7 +134,7 @@ explicit_package_bases = true
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["pypandoc"] # Ships neither type hints nor stubs.
+module = ["pypandoc", "sklearn.*"] # Ship neither type hints nor stubs.
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

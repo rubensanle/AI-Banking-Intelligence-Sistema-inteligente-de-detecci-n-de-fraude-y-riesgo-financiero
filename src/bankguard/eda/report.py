@@ -25,6 +25,7 @@ from bankguard.data.catalog import (
 )
 from bankguard.data.store import open_store
 from bankguard.eda import figures, profiling
+from bankguard.eda.markdown import number, percent, table
 
 logger = logging.getLogger(__name__)
 
@@ -100,15 +101,15 @@ def analyse(connection: profiling.Connection) -> Analysis:
 
 def _merged_profile(connection: profiling.Connection) -> pd.DataFrame:
     parts = []
-    for table in ("transaction", "identity"):
-        train = profiling.column_profile(connection, f"train_{table}")
-        test = profiling.column_profile(connection, f"test_{table}")
+    for kind in ("transaction", "identity"):
+        train = profiling.column_profile(connection, f"train_{kind}")
+        test = profiling.column_profile(connection, f"test_{kind}")
         merged = train.merge(
             test[["column", "missing"]], on="column", how="left", suffixes=("_train", "_test")
         )
-        merged.insert(0, "table", table)
+        merged.insert(0, "table", kind)
         # The key is already listed with the transactions.
-        parts.append(merged if table == "transaction" else merged.iloc[1:])
+        parts.append(merged if kind == "transaction" else merged.iloc[1:])
     return pd.concat(parts, ignore_index=True)
 
 
@@ -262,31 +263,16 @@ def data_dictionary(profile: pd.DataFrame) -> pd.DataFrame:
     ]
 
 
-def _number(value: float) -> str:
-    return f"{value:,.0f}".replace(",", ".")
-
-
-def _percent(value: float) -> str:
-    if 0 < value < 0.0005:
-        return "< 0,1 %"  # A plain 0,0 % would suggest that there are none.
-    return f"{value * 100:.1f} %".replace(".", ",")
-
-
-def _table(header: list[str], rows: list[list[str]]) -> str:
-    lines = [header, ["---"] * len(header), *rows]
-    return "\n".join(f"| {' | '.join(line)} |" for line in lines)
-
-
 def quality_markdown(analysis: Analysis) -> str:
     """Write the data quality report."""
     train, test = analysis.overview["train"], analysis.overview["test"]
     duplicates, anomalies = analysis.duplicates, analysis.anomalies
     findings = collect_findings(analysis)["missing"]
-    manifest = _table(
+    manifest = table(
         ["Tabla", "Filas", "Columnas"],
-        [[t.name, _number(t.expected_rows or 0), str(len(t.columns))] for t in IEEE_CIS.tables],
+        [[t.name, number(t.expected_rows or 0), str(len(t.columns))] for t in IEEE_CIS.tables],
     )
-    issues = _table(
+    issues = table(
         ["Hallazgo", "Medida", "Tratamiento propuesto"],
         [
             [
@@ -301,49 +287,49 @@ def quality_markdown(analysis: Analysis) -> str:
             ],
             [
                 "Filas idénticas salvo el identificador",
-                _number(duplicates["exact_rows"]),
+                number(duplicates["exact_rows"]),
                 "Conservar: pueden ser operaciones reales repetidas",
             ],
             [
                 "Grupos de operaciones iguales salvo fecha y etiqueta",
-                f"{_number(duplicates['repeated_groups'])} grupos, "
-                f"{_number(duplicates['repeated_rows'])} filas",
+                f"{number(duplicates['repeated_groups'])} grupos, "
+                f"{number(duplicates['repeated_rows'])} filas",
                 "Conservar; vigilar que no se repartan al azar entre particiones",
             ],
             [
                 "De ellos, grupos con etiquetas contradictorias",
-                _number(duplicates["conflicting_groups"]),
+                number(duplicates["conflicting_groups"]),
                 "Aceptar como ruido de etiquetado",
             ],
             [
                 "Diferencias de días (D) negativas",
-                f"{_number(anomalies['negative_delta_rows'])} filas",
+                f"{number(anomalies['negative_delta_rows'])} filas",
                 "Tratar como anómalas en la FASE 3",
             ],
             [
                 "Importe máximo",
-                _number(train["max_amount"]),
+                number(train["max_amount"]),
                 "Usar transformación logarítmica; no eliminar",
             ],
             [
                 "Importes con más de dos decimales en el producto C",
-                _percent(anomalies["sub_cent_share_product_c"]),
+                percent(anomalies["sub_cent_share_product_c"]),
                 "Compatible con cambio de divisa; usar como hipótesis",
             ],
             [
                 "Operaciones de test con una tarjeta (`card1`) no vista en train",
-                _percent(test["new_card_share"]),
+                percent(test["new_card_share"]),
                 "No depender del identificador de tarjeta",
             ],
         ],
     )
-    blocks = _table(
+    blocks = table(
         ["Columnas", "Cantidad", "Ausentes"],
         [
             [
                 f"{row['columns'][0]} a {row['columns'][-1]}",
                 str(row["size"]),
-                _percent(row["missing"]),
+                percent(row["missing"]),
             ]
             for row in analysis.blocks.to_dict("records")
         ],
@@ -356,8 +342,8 @@ def quality_markdown(analysis: Analysis) -> str:
 
 {manifest}
 
-Train cubre {_number(train["days"])} días y test {_number(test["days"])}, con
-{_number(analysis.overview["gap_days"])} días de separación entre ambos.
+Train cubre {number(train["days"])} días y test {number(test["days"])}, con
+{number(analysis.overview["gap_days"])} días de separación entre ambos.
 
 ## Controles superados en la ingesta
 
@@ -390,16 +376,16 @@ def dictionary_markdown(dictionary: pd.DataFrame) -> str:
             f"`{row['column']}`",
             row["family"],
             row["type"],
-            _percent(row["missing_train"]),
-            "no existe" if pd.isna(row["missing_test"]) else _percent(row["missing_test"]),
-            _number(row["distinct"]),
+            percent(row["missing_train"]),
+            "no existe" if pd.isna(row["missing_test"]) else percent(row["missing_test"]),
+            number(row["distinct"]),
             row["description"],
             row["origin"],
         ]
         for row in detail.to_dict("records")
     ]
     header = ["Columna", "Familia", "Tipo", "Ausentes train", "Ausentes test", "Distintos"]
-    table = _table([*header, "Descripción", "Origen"], rows)
+    body = table([*header, "Descripción", "Origen"], rows)
     return f"""# Diccionario de datos: IEEE-CIS
 
 > Generado con `uv run bankguard eda-report`. No editar a mano.
@@ -413,7 +399,7 @@ La columna **Origen** indica cuánto se puede confiar en cada descripción:
 Las variables V1 a V339 se resumen en el [informe de calidad](reports/data_quality.md). El detalle
 de todas las columnas está en [data_dictionary.csv](data_dictionary.csv).
 
-{table}
+{body}
 """
 
 

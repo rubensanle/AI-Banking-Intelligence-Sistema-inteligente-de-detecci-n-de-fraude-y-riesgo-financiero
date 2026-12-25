@@ -56,6 +56,31 @@ def eda_report(settings: Settings) -> None:
         print(path.relative_to(settings.project_root))
 
 
+def build_features(settings: Settings, *, force: bool) -> None:
+    """Calculate the features of every transaction."""
+    from bankguard.data.catalog import IEEE_CIS
+    from bankguard.features.build import build_features as build
+
+    manifest = build(
+        IEEE_CIS,
+        settings.interim_dir / IEEE_CIS.name,
+        settings.processed_dir / IEEE_CIS.name,
+        force=force,
+    )
+    print(f"{manifest['features']} candidate features")
+    for name, part in manifest["partitions"].items():
+        days = f"days {part['first_day']}-{part['last_day']}"
+        print(f"{name:<11} {part['rows']:>8,} rows  {days}")
+
+
+def feature_report(settings: Settings) -> None:
+    """Measure and select the features, and regenerate their dictionary and report."""
+    from bankguard.eda.feature_report import build_report
+
+    for path in build_report(settings):
+        print(path.relative_to(settings.project_root))
+
+
 def init_env() -> None:
     """Create ``.env``, or complete it with the passwords it lacks."""
     names = create_env_file(find_project_root())
@@ -108,6 +133,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     ingest_parser = commands.add_parser("ingest", help="convert the original CSV files to Parquet")
     ingest_parser.add_argument("--force", action="store_true", help="rebuild unchanged data")
     commands.add_parser("eda-report", help="regenerate the exploratory analysis")
+    features_parser = commands.add_parser("features", help="calculate the features of the models")
+    features_parser.add_argument("--force", action="store_true", help="rebuild unchanged data")
+    commands.add_parser("feature-report", help="measure, select and document the features")
     commands.add_parser("init-env", help="create .env with random passwords")
     load_parser = commands.add_parser("load", help="load the Parquet files into PostgreSQL")
     load_parser.add_argument("--force", action="store_true", help="reload unchanged data")
@@ -131,6 +159,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             ingest_data(settings, force=arguments.force)
         elif arguments.command == "eda-report":
             eda_report(settings)
+        elif arguments.command == "features":
+            build_features(settings, force=arguments.force)
+        elif arguments.command == "feature-report":
+            feature_report(settings)
         elif arguments.command == "load":
             load_warehouse(settings, force=arguments.force)
         elif arguments.command == "transform":

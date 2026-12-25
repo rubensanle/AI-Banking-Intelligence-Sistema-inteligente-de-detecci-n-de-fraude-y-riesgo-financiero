@@ -7,9 +7,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from bankguard.data.catalog import SECONDS_PER_DAY as DAY
 from bankguard.eda import profiling
-
-DAY = profiling.SECONDS_PER_DAY
 
 
 @pytest.fixture
@@ -124,3 +123,25 @@ def test_segments_of_equal_size_have_a_fixed_order(connection: duckdb.DuckDBPyCo
     )
 
     assert profiling.fraud_rate_by(connection, "card")["segment"].is_monotonic_increasing
+
+
+def test_client_agreement_prefers_the_key_that_separates_two_people(
+    connection: duckdb.DuckDBPyConnection,
+) -> None:
+    # Two people share card and address, and take turns. D3 follows each one of them.
+    connection.execute(
+        f"""
+        CREATE TABLE train_transaction AS
+        SELECT i AS TransactionID, (10 + i) * {DAY} AS TransactionDT, 1 AS card1, 5.0 AS addr1,
+               (i - i % 2)::DOUBLE AS D1, CASE WHEN i >= 2 THEN 2.0 END AS D3,
+               'a.example' AS P_emaildomain,
+               {", ".join(f"NULL::VARCHAR AS card{n}" for n in range(2, 7))}
+        FROM range(8) AS t(i)
+        """
+    )
+    connection.execute("CREATE TABLE test_transaction AS FROM train_transaction LIMIT 0")
+
+    agreement = profiling.client_agreement(connection)
+
+    assert agreement["card1"] == 0
+    assert agreement["card1, addr1, first day"] == 1

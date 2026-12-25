@@ -56,6 +56,23 @@ def test_eda_report_requires_the_ingestion(
     assert "bankguard ingest" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize(
+    ("command", "needed"),
+    [("features", "bankguard ingest"), ("feature-report", "bankguard features")],
+)
+def test_feature_commands_say_which_step_is_missing(
+    project: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    command: str,
+    needed: str,
+) -> None:
+    monkeypatch.setenv("BANKGUARD_PROJECT_ROOT", str(project))
+
+    assert main([command]) == 1
+    assert needed in capsys.readouterr().err
+
+
 def test_ingest_reports_the_rows_of_each_table(
     project: Path,
     raw_files: Path,

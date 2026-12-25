@@ -51,6 +51,15 @@ MATCH_COLUMNS = _numbered("M", 9)
 VESTA_COLUMNS = _numbered("V", 339)
 IDENTITY_COLUMNS = _numbered("id_", 38, width=2)
 
+SECONDS_PER_DAY = 86_400
+
+# Approximation of a customer: same card, same address and same first day of activity.
+# D1 behaves like "days since the first transaction", so day - D1 is constant per customer.
+ENTITY = (
+    f"card1 || '|' || coalesce(addr1::VARCHAR, '?') || '|' || "
+    f"(TransactionDT // {SECONDS_PER_DAY} - D1)::VARCHAR"
+)
+
 _TEXT = {
     "ProductCD",
     "card4",
