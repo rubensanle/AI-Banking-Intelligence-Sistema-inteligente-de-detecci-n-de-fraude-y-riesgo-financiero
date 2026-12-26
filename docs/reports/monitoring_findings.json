@@ -1,0 +1,1400 @@
+{
+ "model_sha256": "a3436c0d22df23dd1330a61fdeaca1cd6313401bb42d369d4ed6223257709257",
+ "features_fingerprint": "17724536677291331383",
+ "limits": {
+  "psi_warning": 0.1,
+  "psi_stop": 0.25,
+  "important_features": 20,
+  "usually_missing": 0.02,
+  "missing_jump": 0.1,
+  "history_days": 28,
+  "precision_warning": 0.1,
+  "precision_stop": 0.2,
+  "calibration_warning": 0.25,
+  "calibration_stop": 0.5,
+  "minimum_labelled": 0.95,
+  "minimum_frauds": 100,
+  "block_weeks": 4
+ },
+ "important": [
+  "C13",
+  "amount",
+  "card_type",
+  "V70",
+  "C1",
+  "card_share_30d",
+  "C11",
+  "C14",
+  "V317",
+  "V258",
+  "D15",
+  "C2",
+  "card2",
+  "M5",
+  "M6",
+  "D2",
+  "C5",
+  "D1",
+  "C6",
+  "card5"
+ ],
+ "floor": 0.4389,
+ "reference": {
+  "pr_auc": 0.5748,
+  "low": 0.5277,
+  "high": 0.6124,
+  "precision": 0.5545,
+  "recall": 0.5358,
+  "predicted": 0.0402,
+  "observed": 0.037
+ },
+ "earlier_incidents": [
+  {
+   "day": 90,
+   "columns": [
+    "card2",
+    "card3",
+    "card5",
+    "card_type"
+   ],
+   "important": [
+    "card_type",
+    "card2",
+    "card5"
+   ],
+   "share": 0.2496,
+   "level": "stop"
+  },
+  {
+   "day": 130,
+   "columns": [
+    "client_count_1h",
+    "client_count_24h",
+    "client_count_7d",
+    "client_count_30d",
+    "client_same_amount_30d",
+    "D1",
+    "V281",
+    "V283",
+    "V289",
+    "V296",
+    "V301",
+    "V314"
+   ],
+   "important": [
+    "D1"
+   ],
+   "share": 0.1154,
+   "level": "warning"
+  },
+  {
+   "day": 160,
+   "columns": [
+    "card2",
+    "card3",
+    "card5",
+    "card_type"
+   ],
+   "important": [
+    "card_type",
+    "card2",
+    "card5"
+   ],
+   "share": 0.172,
+   "level": "stop"
+  }
+ ],
+ "blocks": [
+  {
+   "name": "test",
+   "weeks": [
+    23,
+    26
+   ],
+   "days": [
+    161,
+    182
+   ],
+   "transactions": 61585,
+   "data": {
+    "level": "normal",
+    "features": 280,
+    "over_warning": 0,
+    "over_stop": 0,
+    "over_stop_same_mix": 0,
+    "important_over_warning": [],
+    "products": {
+     "C": 0.1107,
+     "H": 0.03,
+     "R": 0.0505,
+     "S": 0.0402,
+     "W": 0.7686
+    },
+    "psi": {
+     "device_share_30d": 0.0964,
+     "V328": 0.0527,
+     "client_count_1h": 0.0489,
+     "V329": 0.046,
+     "V183": 0.0458,
+     "V167": 0.0444,
+     "V327": 0.0426,
+     "client_count_24h": 0.0424,
+     "V180": 0.0424,
+     "client_count_7d": 0.0417,
+     "V234": 0.0416,
+     "D13": 0.0415
+    },
+    "psi_same_mix": {
+     "device_share_30d": 0.0831,
+     "V328": 0.0438,
+     "client_count_1h": 0.044,
+     "V329": 0.0312,
+     "V183": 0.0291,
+     "V167": 0.0311,
+     "V327": 0.0202,
+     "client_count_24h": 0.0379,
+     "V180": 0.0251,
+     "client_count_7d": 0.0377,
+     "V234": 0.0242,
+     "D13": 0.0315
+    },
+    "missing": {
+     "device_share_30d": [
+      0.8279,
+      0.7812
+     ],
+     "V328": [
+      0.9149,
+      0.8793
+     ],
+     "client_count_1h": [
+      0.011,
+      0.0007
+     ],
+     "V329": [
+      0.9149,
+      0.8793
+     ],
+     "V183": [
+      0.8293,
+      0.7782
+     ],
+     "V167": [
+      0.8293,
+      0.7782
+     ],
+     "V327": [
+      0.9149,
+      0.8793
+     ],
+     "client_count_24h": [
+      0.011,
+      0.0007
+     ],
+     "V180": [
+      0.8277,
+      0.7787
+     ],
+     "client_count_7d": [
+      0.011,
+      0.0007
+     ],
+     "V234": [
+      0.8293,
+      0.7758
+     ],
+     "D13": [
+      0.9128,
+      0.8696
+     ]
+    },
+    "incidents": []
+   },
+   "prediction": {
+    "level": "normal",
+    "psi": 0.0086,
+    "mean": 0.0402,
+    "reference_mean": 0.0365,
+    "weeks": [
+     {
+      "week": 23,
+      "transactions": 20944,
+      "psi": 0.0095,
+      "mean": 0.0379
+     },
+     {
+      "week": 24,
+      "transactions": 20206,
+      "psi": 0.0111,
+      "mean": 0.0402
+     },
+     {
+      "week": 25,
+      "transactions": 17681,
+      "psi": 0.0129,
+      "mean": 0.0422
+     },
+     {
+      "week": 26,
+      "transactions": 2754,
+      "psi": 0.0258,
+      "mean": 0.0452
+     }
+    ]
+   },
+   "performance": {
+    "labelled": 1.0,
+    "frauds": 2277,
+    "level": "normal",
+    "signals": {
+     "pr_auc": "normal",
+     "precision": "normal",
+     "calibration": "normal"
+    },
+    "measured": {
+     "pr_auc": 0.5748,
+     "low": 0.5277,
+     "high": 0.6124,
+     "precision": 0.5545,
+     "recall": 0.5358,
+     "predicted": 0.0402,
+     "observed": 0.037
+    },
+    "degraded": false
+   }
+  },
+  {
+   "name": "weeks 30-33",
+   "weeks": [
+    30,
+    33
+   ],
+   "days": [
+    213,
+    237
+   ],
+   "transactions": 63665,
+   "data": {
+    "level": "warning",
+    "features": 280,
+    "over_warning": 7,
+    "over_stop": 0,
+    "over_stop_same_mix": 0,
+    "important_over_warning": [],
+    "products": {
+     "C": 0.0939,
+     "H": 0.0207,
+     "R": 0.0475,
+     "S": 0.0207,
+     "W": 0.8172
+    },
+    "psi": {
+     "client_hours_since_previous": 0.2384,
+     "client_count_30d": 0.1739,
+     "client_amount_deviation_30d": 0.134,
+     "client_amount_max_30d": 0.1226,
+     "client_amount_ratio_30d": 0.1216,
+     "client_amount_mean_30d": 0.1182,
+     "client_new_product": 0.1082,
+     "card_hours_since_previous": 0.0861,
+     "card_amount_ratio_30d": 0.0753,
+     "V183": 0.0707,
+     "V210": 0.0706,
+     "V181": 0.0693
+    },
+    "psi_same_mix": {
+     "client_hours_since_previous": 0.2481,
+     "client_count_30d": 0.1567,
+     "client_amount_deviation_30d": 0.1232,
+     "client_amount_max_30d": 0.116,
+     "client_amount_ratio_30d": 0.116,
+     "client_amount_mean_30d": 0.1132,
+     "client_new_product": 0.1056,
+     "card_hours_since_previous": 0.0887,
+     "card_amount_ratio_30d": 0.0772,
+     "V183": 0.0261,
+     "V210": 0.0261,
+     "V181": 0.0256
+    },
+    "missing": {
+     "client_hours_since_previous": [
+      0.3932,
+      0.5567
+     ],
+     "client_count_30d": [
+      0.0007,
+      0.0065
+     ],
+     "client_amount_deviation_30d": [
+      0.5804,
+      0.7454
+     ],
+     "client_amount_max_30d": [
+      0.3932,
+      0.5567
+     ],
+     "client_amount_ratio_30d": [
+      0.3932,
+      0.5567
+     ],
+     "client_amount_mean_30d": [
+      0.3932,
+      0.5567
+     ],
+     "client_new_product": [
+      0.3932,
+      0.5567
+     ],
+     "card_hours_since_previous": [
+      0.0301,
+      0.0903
+     ],
+     "card_amount_ratio_30d": [
+      0.0301,
+      0.0903
+     ],
+     "V183": [
+      0.7782,
+      0.8252
+     ],
+     "V210": [
+      0.7787,
+      0.8254
+     ],
+     "V181": [
+      0.7782,
+      0.8252
+     ]
+    },
+    "incidents": [
+     {
+      "day": 236,
+      "columns": [
+       "card2",
+       "card3",
+       "card5",
+       "card_type"
+      ],
+      "important": [
+       "card_type",
+       "card2",
+       "card5"
+      ],
+      "share": 0.2587,
+      "level": "stop"
+     }
+    ],
+    "products_year_before": null
+   },
+   "prediction": {
+    "level": "normal",
+    "psi": 0.0039,
+    "mean": 0.0432,
+    "reference_mean": 0.0402,
+    "weeks": [
+     {
+      "week": 30,
+      "transactions": 11219,
+      "psi": 0.0264,
+      "mean": 0.031
+     },
+     {
+      "week": 31,
+      "transactions": 17137,
+      "psi": 0.003,
+      "mean": 0.0423
+     },
+     {
+      "week": 32,
+      "transactions": 18352,
+      "psi": 0.0027,
+      "mean": 0.0466
+     },
+     {
+      "week": 33,
+      "transactions": 16957,
+      "psi": 0.0026,
+      "mean": 0.0485
+     }
+    ]
+   },
+   "performance": {
+    "labelled": 0.0,
+    "frauds": 0,
+    "level": "unknown",
+    "measured": null,
+    "degraded": null
+   }
+  },
+  {
+   "name": "weeks 34-37",
+   "weeks": [
+    34,
+    37
+   ],
+   "days": [
+    238,
+    265
+   ],
+   "transactions": 69634,
+   "data": {
+    "level": "warning",
+    "features": 280,
+    "over_warning": 0,
+    "over_stop": 0,
+    "over_stop_same_mix": 0,
+    "important_over_warning": [],
+    "products": {
+     "C": 0.0987,
+     "H": 0.0257,
+     "R": 0.0456,
+     "S": 0.0219,
+     "W": 0.8082
+    },
+    "psi": {
+     "V152": 0.0712,
+     "V335": 0.0698,
+     "V210": 0.0697,
+     "V207": 0.0685,
+     "device_count_24h": 0.0682,
+     "V212": 0.0637,
+     "V181": 0.0545,
+     "V168": 0.0536,
+     "V183": 0.0525,
+     "V185": 0.0514,
+     "V167": 0.0509,
+     "V211": 0.0501
+    },
+    "psi_same_mix": {
+     "V152": 0.0326,
+     "V335": 0.0335,
+     "V210": 0.0285,
+     "V207": 0.0294,
+     "device_count_24h": 0.041,
+     "V212": 0.0261,
+     "V181": 0.0209,
+     "V168": 0.0203,
+     "V183": 0.0196,
+     "V185": 0.021,
+     "V167": 0.0191,
+     "V211": 0.019
+    },
+    "missing": {
+     "V152": [
+      0.8798,
+      0.9074
+     ],
+     "V335": [
+      0.8793,
+      0.9069
+     ],
+     "V210": [
+      0.7787,
+      0.8194
+     ],
+     "V207": [
+      0.7782,
+      0.8168
+     ],
+     "device_count_24h": [
+      0.7812,
+      0.8169
+     ],
+     "V212": [
+      0.7782,
+      0.8168
+     ],
+     "V181": [
+      0.7782,
+      0.8168
+     ],
+     "V168": [
+      0.7782,
+      0.8168
+     ],
+     "V183": [
+      0.7782,
+      0.8168
+     ],
+     "V185": [
+      0.7787,
+      0.8194
+     ],
+     "V167": [
+      0.7782,
+      0.8168
+     ],
+     "V211": [
+      0.7782,
+      0.8168
+     ]
+    },
+    "incidents": [
+     {
+      "day": 245,
+      "columns": [
+       "card2",
+       "card3",
+       "card5",
+       "card_type"
+      ],
+      "important": [
+       "card_type",
+       "card2",
+       "card5"
+      ],
+      "share": 0.1473,
+      "level": "stop"
+     }
+    ],
+    "products_year_before": null
+   },
+   "prediction": {
+    "level": "normal",
+    "psi": 0.0072,
+    "mean": 0.0451,
+    "reference_mean": 0.0402,
+    "weeks": [
+     {
+      "week": 34,
+      "transactions": 18122,
+      "psi": 0.0061,
+      "mean": 0.0564
+     },
+     {
+      "week": 35,
+      "transactions": 18905,
+      "psi": 0.0136,
+      "mean": 0.038
+     },
+     {
+      "week": 36,
+      "transactions": 16035,
+      "psi": 0.01,
+      "mean": 0.0422
+     },
+     {
+      "week": 37,
+      "transactions": 16572,
+      "psi": 0.0067,
+      "mean": 0.0436
+     }
+    ]
+   },
+   "performance": {
+    "labelled": 0.0,
+    "frauds": 0,
+    "level": "unknown",
+    "measured": null,
+    "degraded": null
+   }
+  },
+  {
+   "name": "weeks 38-41",
+   "weeks": [
+    38,
+    41
+   ],
+   "days": [
+    266,
+    293
+   ],
+   "transactions": 67787,
+   "data": {
+    "level": "warning",
+    "features": 280,
+    "over_warning": 12,
+    "over_stop": 0,
+    "over_stop_same_mix": 0,
+    "important_over_warning": [
+     "D15"
+    ],
+    "products": {
+     "C": 0.0866,
+     "H": 0.0278,
+     "R": 0.0439,
+     "S": 0.0204,
+     "W": 0.8213
+    },
+    "psi": {
+     "D15": 0.165,
+     "V94": 0.1387,
+     "V78": 0.1286,
+     "V75": 0.1281,
+     "V86": 0.1281,
+     "V77": 0.1281,
+     "V83": 0.1281,
+     "V90": 0.128,
+     "V82": 0.128,
+     "V87": 0.1279,
+     "V76": 0.1279,
+     "V88": 0.1279
+    },
+    "psi_same_mix": {
+     "D15": 0.1133,
+     "V94": 0.0762,
+     "V78": 0.0761,
+     "V75": 0.0778,
+     "V86": 0.0766,
+     "V77": 0.076,
+     "V83": 0.0759,
+     "V90": 0.0764,
+     "V82": 0.0758,
+     "V87": 0.0762,
+     "V76": 0.0788,
+     "V88": 0.0758
+    },
+    "missing": {
+     "D15": [
+      0.1052,
+      0.0238
+     ],
+     "V94": [
+      0.1054,
+      0.0239
+     ],
+     "V78": [
+      0.1054,
+      0.0239
+     ],
+     "V75": [
+      0.1054,
+      0.0239
+     ],
+     "V86": [
+      0.1054,
+      0.0239
+     ],
+     "V77": [
+      0.1054,
+      0.0239
+     ],
+     "V83": [
+      0.1054,
+      0.0239
+     ],
+     "V90": [
+      0.1054,
+      0.0239
+     ],
+     "V82": [
+      0.1054,
+      0.0239
+     ],
+     "V87": [
+      0.1054,
+      0.0239
+     ],
+     "V76": [
+      0.1054,
+      0.0239
+     ],
+     "V88": [
+      0.1054,
+      0.0239
+     ]
+    },
+    "incidents": [
+     {
+      "day": 267,
+      "columns": [
+       "C13"
+      ],
+      "important": [
+       "C13"
+      ],
+      "share": 0.2035,
+      "level": "warning"
+     },
+     {
+      "day": 274,
+      "columns": [
+       "C13"
+      ],
+      "important": [
+       "C13"
+      ],
+      "share": 0.3564,
+      "level": "warning"
+     }
+    ],
+    "products_year_before": null
+   },
+   "prediction": {
+    "level": "normal",
+    "psi": 0.013,
+    "mean": 0.0417,
+    "reference_mean": 0.0402,
+    "weeks": [
+     {
+      "week": 38,
+      "transactions": 16298,
+      "psi": 0.0094,
+      "mean": 0.0373
+     },
+     {
+      "week": 39,
+      "transactions": 18300,
+      "psi": 0.0318,
+      "mean": 0.0354
+     },
+     {
+      "week": 40,
+      "transactions": 16502,
+      "psi": 0.0122,
+      "mean": 0.0446
+     },
+     {
+      "week": 41,
+      "transactions": 16687,
+      "psi": 0.0076,
+      "mean": 0.0502
+     }
+    ]
+   },
+   "performance": {
+    "labelled": 0.0,
+    "frauds": 0,
+    "level": "unknown",
+    "measured": null,
+    "degraded": null
+   }
+  },
+  {
+   "name": "weeks 42-45",
+   "weeks": [
+    42,
+    45
+   ],
+   "days": [
+    294,
+    321
+   ],
+   "transactions": 71025,
+   "data": {
+    "level": "warning",
+    "features": 280,
+    "over_warning": 40,
+    "over_stop": 35,
+    "over_stop_same_mix": 3,
+    "important_over_warning": [
+     "V70",
+     "D15"
+    ],
+    "products": {
+     "C": 0.154,
+     "H": 0.0287,
+     "R": 0.0455,
+     "S": 0.0216,
+     "W": 0.7503
+    },
+    "psi": {
+     "D15": 0.3545,
+     "V72": 0.3297,
+     "V76": 0.3249,
+     "V75": 0.3224,
+     "V94": 0.3162,
+     "V90": 0.3159,
+     "V77": 0.3107,
+     "V78": 0.31,
+     "V83": 0.31,
+     "V82": 0.3098,
+     "V86": 0.3097,
+     "V87": 0.3096
+    },
+    "psi_same_mix": {
+     "D15": 0.2737,
+     "V72": 0.2554,
+     "V76": 0.2344,
+     "V75": 0.2337,
+     "V94": 0.2311,
+     "V90": 0.2318,
+     "V77": 0.2298,
+     "V78": 0.2304,
+     "V83": 0.2309,
+     "V82": 0.2303,
+     "V86": 0.2299,
+     "V87": 0.2299
+    },
+    "missing": {
+     "D15": [
+      0.1052,
+      0.0053
+     ],
+     "V72": [
+      0.0911,
+      0.0039
+     ],
+     "V76": [
+      0.1054,
+      0.0053
+     ],
+     "V75": [
+      0.1054,
+      0.0053
+     ],
+     "V94": [
+      0.1054,
+      0.0053
+     ],
+     "V90": [
+      0.1054,
+      0.0053
+     ],
+     "V77": [
+      0.1054,
+      0.0053
+     ],
+     "V78": [
+      0.1054,
+      0.0053
+     ],
+     "V83": [
+      0.1054,
+      0.0053
+     ],
+     "V82": [
+      0.1054,
+      0.0053
+     ],
+     "V86": [
+      0.1054,
+      0.0053
+     ],
+     "V87": [
+      0.1054,
+      0.0053
+     ]
+    },
+    "incidents": [],
+    "products_year_before": null
+   },
+   "prediction": {
+    "level": "normal",
+    "psi": 0.0057,
+    "mean": 0.0356,
+    "reference_mean": 0.0402,
+    "weeks": [
+     {
+      "week": 42,
+      "transactions": 15755,
+      "psi": 0.006,
+      "mean": 0.0387
+     },
+     {
+      "week": 43,
+      "transactions": 19166,
+      "psi": 0.0109,
+      "mean": 0.0335
+     },
+     {
+      "week": 44,
+      "transactions": 17915,
+      "psi": 0.0069,
+      "mean": 0.0319
+     },
+     {
+      "week": 45,
+      "transactions": 18189,
+      "psi": 0.0029,
+      "mean": 0.0387
+     }
+    ]
+   },
+   "performance": {
+    "labelled": 0.0,
+    "frauds": 0,
+    "level": "unknown",
+    "measured": null,
+    "degraded": null
+   }
+  },
+  {
+   "name": "weeks 46-49",
+   "weeks": [
+    46,
+    49
+   ],
+   "days": [
+    322,
+    349
+   ],
+   "transactions": 73270,
+   "data": {
+    "level": "warning",
+    "features": 280,
+    "over_warning": 44,
+    "over_stop": 36,
+    "over_stop_same_mix": 35,
+    "important_over_warning": [
+     "V70",
+     "D15"
+    ],
+    "products": {
+     "C": 0.1729,
+     "H": 0.0331,
+     "R": 0.04,
+     "S": 0.0213,
+     "W": 0.7327
+    },
+    "psi": {
+     "D15": 0.5516,
+     "V76": 0.5117,
+     "V94": 0.5109,
+     "V75": 0.5073,
+     "V90": 0.5044,
+     "V78": 0.4985,
+     "V77": 0.4983,
+     "V82": 0.496,
+     "V83": 0.4959,
+     "V86": 0.4956,
+     "V87": 0.4954,
+     "V88": 0.495
+    },
+    "psi_same_mix": {
+     "D15": 0.428,
+     "V76": 0.3776,
+     "V94": 0.3774,
+     "V75": 0.3768,
+     "V90": 0.3778,
+     "V78": 0.376,
+     "V77": 0.3757,
+     "V82": 0.3759,
+     "V83": 0.3764,
+     "V86": 0.3757,
+     "V87": 0.3758,
+     "V88": 0.3757
+    },
+    "missing": {
+     "D15": [
+      0.1052,
+      0.001
+     ],
+     "V76": [
+      0.1054,
+      0.001
+     ],
+     "V94": [
+      0.1054,
+      0.001
+     ],
+     "V75": [
+      0.1054,
+      0.001
+     ],
+     "V90": [
+      0.1054,
+      0.001
+     ],
+     "V78": [
+      0.1054,
+      0.001
+     ],
+     "V77": [
+      0.1054,
+      0.001
+     ],
+     "V82": [
+      0.1054,
+      0.001
+     ],
+     "V83": [
+      0.1054,
+      0.001
+     ],
+     "V86": [
+      0.1054,
+      0.001
+     ],
+     "V87": [
+      0.1054,
+      0.001
+     ],
+     "V88": [
+      0.1054,
+      0.001
+     ]
+    },
+    "incidents": [
+     {
+      "day": 334,
+      "columns": [
+       "C13"
+      ],
+      "important": [
+       "C13"
+      ],
+      "share": 0.2601,
+      "level": "warning"
+     }
+    ],
+    "products_year_before": null
+   },
+   "prediction": {
+    "level": "normal",
+    "psi": 0.0078,
+    "mean": 0.0358,
+    "reference_mean": 0.0402,
+    "weeks": [
+     {
+      "week": 46,
+      "transactions": 17443,
+      "psi": 0.0053,
+      "mean": 0.0331
+     },
+     {
+      "week": 47,
+      "transactions": 17935,
+      "psi": 0.0017,
+      "mean": 0.048
+     },
+     {
+      "week": 48,
+      "transactions": 20375,
+      "psi": 0.0227,
+      "mean": 0.03
+     },
+     {
+      "week": 49,
+      "transactions": 17517,
+      "psi": 0.0119,
+      "mean": 0.0326
+     }
+    ]
+   },
+   "performance": {
+    "labelled": 0.0,
+    "frauds": 0,
+    "level": "unknown",
+    "measured": null,
+    "degraded": null
+   }
+  },
+  {
+   "name": "weeks 50-53",
+   "weeks": [
+    50,
+    53
+   ],
+   "days": [
+    350,
+    377
+   ],
+   "transactions": 85614,
+   "data": {
+    "level": "warning",
+    "features": 280,
+    "over_warning": 73,
+    "over_stop": 39,
+    "over_stop_same_mix": 37,
+    "important_over_warning": [
+     "V70",
+     "D15"
+    ],
+    "products": {
+     "C": 0.1464,
+     "H": 0.1103,
+     "R": 0.0602,
+     "S": 0.0292,
+     "W": 0.6539
+    },
+    "psi": {
+     "V68": 0.798,
+     "D15": 0.5795,
+     "V76": 0.5336,
+     "V75": 0.5229,
+     "V72": 0.5037,
+     "V90": 0.502,
+     "V18": 0.4895,
+     "V83": 0.4779,
+     "V94": 0.4774,
+     "V82": 0.4764,
+     "V77": 0.4748,
+     "V78": 0.4747
+    },
+    "psi_same_mix": {
+     "V68": 1.2964,
+     "D15": 1.0256,
+     "V76": 0.9637,
+     "V75": 0.9585,
+     "V72": 0.9572,
+     "V90": 0.9524,
+     "V18": 0.8218,
+     "V83": 0.943,
+     "V94": 0.9471,
+     "V82": 0.9404,
+     "V77": 0.9404,
+     "V78": 0.9429
+    },
+    "missing": {
+     "V68": [
+      0.0911,
+      0.0008
+     ],
+     "D15": [
+      0.1052,
+      0.0012
+     ],
+     "V76": [
+      0.1054,
+      0.0012
+     ],
+     "V75": [
+      0.1054,
+      0.0012
+     ],
+     "V72": [
+      0.0911,
+      0.0008
+     ],
+     "V90": [
+      0.1054,
+      0.0012
+     ],
+     "V18": [
+      0.0854,
+      0.002
+     ],
+     "V83": [
+      0.1054,
+      0.0012
+     ],
+     "V94": [
+      0.1054,
+      0.0012
+     ],
+     "V82": [
+      0.1054,
+      0.0012
+     ],
+     "V77": [
+      0.1054,
+      0.0012
+     ],
+     "V78": [
+      0.1054,
+      0.0012
+     ]
+    },
+    "incidents": [],
+    "products_year_before": null
+   },
+   "prediction": {
+    "level": "normal",
+    "psi": 0.0464,
+    "mean": 0.032,
+    "reference_mean": 0.0402,
+    "weeks": [
+     {
+      "week": 50,
+      "transactions": 19831,
+      "psi": 0.0097,
+      "mean": 0.0337
+     },
+     {
+      "week": 51,
+      "transactions": 18509,
+      "psi": 0.0408,
+      "mean": 0.0352
+     },
+     {
+      "week": 52,
+      "transactions": 24020,
+      "psi": 0.0729,
+      "mean": 0.0317
+     },
+     {
+      "week": 53,
+      "transactions": 23254,
+      "psi": 0.0747,
+      "mean": 0.0285
+     }
+    ]
+   },
+   "performance": {
+    "labelled": 0.0,
+    "frauds": 0,
+    "level": "unknown",
+    "measured": null,
+    "degraded": null
+   }
+  },
+  {
+   "name": "weeks 54-56",
+   "weeks": [
+    54,
+    56
+   ],
+   "days": [
+    378,
+    395
+   ],
+   "transactions": 75696,
+   "data": {
+    "level": "warning",
+    "features": 280,
+    "over_warning": 205,
+    "over_stop": 165,
+    "over_stop_same_mix": 53,
+    "important_over_warning": [
+     "C13",
+     "amount",
+     "V70",
+     "C1",
+     "V258",
+     "D15",
+     "M5",
+     "M6",
+     "D2",
+     "C5",
+     "D1"
+    ],
+    "products": {
+     "C": 0.1904,
+     "H": 0.1384,
+     "R": 0.2002,
+     "S": 0.0212,
+     "W": 0.4499
+    },
+    "psi": {
+     "V72": 1.0981,
+     "D6": 0.9507,
+     "D13": 0.9033,
+     "V18": 0.8914,
+     "V50": 0.8618,
+     "V40": 0.8605,
+     "D14": 0.8231,
+     "V76": 0.8069,
+     "D15": 0.7771,
+     "V75": 0.7703,
+     "V54": 0.7288,
+     "V53": 0.6929
+    },
+    "psi_same_mix": {
+     "V72": 2.2198,
+     "D6": 0.5569,
+     "D13": 0.5335,
+     "V18": 1.678,
+     "V50": 0.759,
+     "V40": 0.7766,
+     "D14": 0.4037,
+     "V76": 2.1141,
+     "D15": 2.1966,
+     "V75": 2.1038,
+     "V54": 2.123,
+     "V53": 2.1122
+    },
+    "missing": {
+     "V72": [
+      0.0911,
+      0.0007
+     ],
+     "D6": [
+      0.8557,
+      0.4644
+     ],
+     "D13": [
+      0.8696,
+      0.4871
+     ],
+     "V18": [
+      0.0854,
+      0.0033
+     ],
+     "V50": [
+      0.2489,
+      0.0888
+     ],
+     "V40": [
+      0.2489,
+      0.0888
+     ],
+     "D14": [
+      0.8784,
+      0.5189
+     ],
+     "V76": [
+      0.1054,
+      0.0006
+     ],
+     "D15": [
+      0.1052,
+      0.0006
+     ],
+     "V75": [
+      0.1054,
+      0.0006
+     ],
+     "V54": [
+      0.0911,
+      0.0007
+     ],
+     "V53": [
+      0.0911,
+      0.0007
+     ]
+    },
+    "incidents": [
+     {
+      "day": 387,
+      "columns": [
+       "card2",
+       "card3",
+       "card5",
+       "C13",
+       "card_type"
+      ],
+      "important": [
+       "C13",
+       "card_type",
+       "card2",
+       "card5"
+      ],
+      "share": 0.3671,
+      "level": "stop"
+     }
+    ],
+    "products_year_before": {
+     "C": 0.1352,
+     "H": 0.1429,
+     "R": 0.1793,
+     "S": 0.0173,
+     "W": 0.5252
+    }
+   },
+   "prediction": {
+    "level": "normal",
+    "psi": 0.019,
+    "mean": 0.0295,
+    "reference_mean": 0.0402,
+    "weeks": [
+     {
+      "week": 54,
+      "transactions": 27787,
+      "psi": 0.0344,
+      "mean": 0.0288
+     },
+     {
+      "week": 55,
+      "transactions": 35498,
+      "psi": 0.0286,
+      "mean": 0.0273
+     },
+     {
+      "week": 56,
+      "transactions": 12411,
+      "psi": 0.0033,
+      "mean": 0.0375
+     }
+    ]
+   },
+   "performance": {
+    "labelled": 0.0,
+    "frauds": 0,
+    "level": "unknown",
+    "measured": null,
+    "degraded": null
+   }
+  }
+ ]
+}

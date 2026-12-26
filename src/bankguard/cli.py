@@ -1,6 +1,7 @@
 """Command line entry point of the platform."""
 
 import argparse
+import json
 import logging
 import os
 import platform
@@ -11,7 +12,7 @@ from collections.abc import Sequence
 from bankguard import __version__
 from bankguard.core.config import Settings, find_project_root, get_settings
 from bankguard.core.env_file import create_env_file
-from bankguard.core.exceptions import BankGuardError
+from bankguard.core.exceptions import BankGuardError, DataError
 from bankguard.core.logging import configure_logging
 
 logger = logging.getLogger(__name__)
@@ -178,6 +179,72 @@ def explain_report(settings: Settings) -> None:
         print(path.relative_to(settings.project_root))
 
 
+def register_model(settings: Settings) -> None:
+    """Add the final model to the registry of versions."""
+    from bankguard.models.registry import register
+
+    findings = settings.project_root / "docs" / "reports" / "final_findings.json"
+    if not findings.is_file():
+        raise DataError("The model is not evaluated. Run: bankguard train-final")
+    version = register(
+        settings.artifacts_dir / "mlflow",
+        settings.artifacts_dir / "final",
+        json.loads(findings.read_text(encoding="utf-8")),
+    )
+    print(f"Version {version.number}{' (in use)' if version.in_use else ''}")
+
+
+def list_models(settings: Settings) -> None:
+    """Show the registered versions of the model."""
+    from bankguard.models.registry import versions
+
+    for version in versions(settings.artifacts_dir / "mlflow"):
+        state = "in use" if version.in_use else ""
+        print(
+            f"{version.number:>3}  {version.model_sha256[:12]}  "
+            f"PR-AUC {version.test_pr_auc:.4f}  {state}".rstrip()
+        )
+
+
+def activate_model(settings: Settings, number: int) -> None:
+    """Use a registered version: a new one, or a previous one to go back."""
+    from bankguard.data.catalog import IEEE_CIS
+    from bankguard.data.ingest import MANIFEST
+    from bankguard.eda.final_report import build_report
+    from bankguard.models.registry import activate
+
+    manifest = settings.processed_dir / IEEE_CIS.name / MANIFEST
+    if not manifest.is_file():
+        raise DataError("The features are not calculated. Run: bankguard features")
+    version = activate(
+        settings.artifacts_dir / "mlflow",
+        settings.artifacts_dir / "final",
+        number,
+        json.loads(manifest.read_text(encoding="utf-8"))["content_fingerprint"],
+    )
+    # Its evaluation goes with it: what is explained and published has to be of the same model.
+    for path in build_report(settings):
+        print(path.relative_to(settings.project_root))
+    print(f"Version {version.number} in use")
+    print("Next: bankguard explain-report, publish and transform")
+
+
+def monitor(settings: Settings, *, fail_on: str | None) -> int:
+    """Evaluate the model in use. The exit code is 2 if the last block reaches ``fail_on``."""
+    from bankguard.eda.monitoring_report import build_report
+    from bankguard.models.tracking import log_monitoring
+    from bankguard.monitoring.limits import Level, worst
+
+    paths, level, facts = build_report(settings)
+    for path in paths:
+        print(path.relative_to(settings.project_root))
+    log_monitoring(settings.artifacts_dir / "mlflow", facts)
+    last = facts["blocks"][-1]
+    for name in ("data", "prediction", "performance"):
+        print(f"{name:<12} {last[name]['level']}")
+    return 2 if fail_on and worst(level, Level(fail_on)) is level else 0
+
+
 def init_env() -> None:
     """Create ``.env``, or complete it with the passwords it lacks."""
     names = create_env_file(find_project_root())
@@ -304,6 +371,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     commands.add_parser("selection-report", help="document the evidence to choose the model")
     commands.add_parser("train-final", help="train, test and document the chosen model")
     commands.add_parser("explain-report", help="explain the final model and its mistakes")
+    commands.add_parser("register-model", help="add the final model to the registry of versions")
+    commands.add_parser("models", help="show the registered versions of the model")
+    activate_parser = commands.add_parser("activate-model", help="use a registered version")
+    activate_parser.add_argument("number", type=int, help="version to use")
+    monitor_parser = commands.add_parser("monitor", help="evaluate the model in use")
+    monitor_parser.add_argument(
+        "--fail-on", choices=("warning", "stop"), help="exit with code 2 from this level"
+    )
     commands.add_parser("init-env", help="create .env with random passwords")
     load_parser = commands.add_parser("load", help="load the Parquet files into PostgreSQL")
     load_parser.add_argument("--force", action="store_true", help="reload unchanged data")
@@ -353,6 +428,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             train_final(settings)
         elif arguments.command == "explain-report":
             explain_report(settings)
+        elif arguments.command == "register-model":
+            register_model(settings)
+        elif arguments.command == "models":
+            list_models(settings)
+        elif arguments.command == "activate-model":
+            activate_model(settings, arguments.number)
+        elif arguments.command == "monitor":
+            return monitor(settings, fail_on=arguments.fail_on)
         elif arguments.command == "load":
             load_warehouse(settings, force=arguments.force)
         elif arguments.command == "publish":

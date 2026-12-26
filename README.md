@@ -20,12 +20,12 @@ El proyecto se desarrolla por fases. Esta tabla refleja lo que existe hoy, no lo
 | 6 | Explicabilidad y gobernanza | Completada |
 | 7 | Dashboard de Power BI | Completada |
 | 8 | Asistente LLM | Completada, a falta de evaluar respuestas reales del LLM |
-| 9 | MLOps, testing y despliegue | Pendiente |
+| 9 | MLOps, testing y despliegue | Completada, a falta de la primera ejecución en GitHub |
 | 10 | Presentación final | Pendiente |
 
-## Arquitectura objetivo
+## Arquitectura
 
-![Flujo de datos entre los componentes previstos](docs/diagrams/architecture.png)
+![Flujo de datos entre los componentes](docs/diagrams/architecture.png)
 
 Las decisiones están razonadas en los [ADR](docs/adr/) y explicadas a fondo en la documentación
 técnica: [PDF](docs/BANKGUARD_AI_TECHNICAL_DOCUMENTATION.pdf) ·
@@ -105,7 +105,23 @@ ejecuta SQL y no puede bloquear operaciones. Cada cifra de la respuesta se compr
 La API, las consultas y los controles están probados. **Falta evaluar las respuestas de un modelo de
 lenguaje real,** porque requiere credenciales: ver la [evaluación](docs/reports/assistant_evaluation.md).
 
+## Vigilancia
+
+![PSI y probabilidad media de cada semana](docs/figures/monitoring/predictions.png)
+
+El modelo se vigila con 506.691 operaciones posteriores, que no tienen etiqueta:
+
+- **Los datos han cambiado.** Al final del año se venden otros productos y una parte de los datos del
+  proveedor deja de llegar vacía.
+- **Las predicciones apenas se han movido.**
+- **No se puede saber si el modelo acierta menos,** porque nadie ha confirmado qué operaciones son fraude.
+
+Detalle en el [informe de vigilancia](docs/reports/monitoring.md).
+
 ## Puesta en marcha
+
+Para instalarlo todo en otro equipo, con contenedores, sigue la [guía de despliegue](docs/guides/deployment.md).
+Lo que sigue es la instalación para desarrollar.
 
 Requisitos: Git y [uv](https://docs.astral.sh/uv/) 0.14 o posterior. uv instala Python 3.12 si hace
 falta.
@@ -140,7 +156,7 @@ Para el almacén analítico hace falta [Docker](https://docs.docker.com/get-star
 
 ```powershell
 uv run bankguard init-env
-docker compose up -d --wait
+docker compose up --detach --build --wait
 uv run bankguard load
 uv run bankguard publish
 uv run bankguard transform
@@ -151,7 +167,8 @@ uv run bankguard dashboard
 PostgreSQL queda en `127.0.0.1:5433`, accesible solo desde este equipo. Para detenerlo sin perder los
 datos: `docker compose stop`.
 
-Para la API y la interfaz, cada orden en su terminal:
+Para la API y la interfaz, cada orden en su terminal. También pueden ir en contenedores:
+`docker compose --profile app up --detach --build --wait`.
 
 ```powershell
 uv run bankguard serve
@@ -202,6 +219,10 @@ Este valor afecta a todos los proyectos de uv de tu usuario; si tienes varios, u
 | Documentar la elección | `uv run bankguard selection-report` |
 | Entrenar y examinar el modelo final | `uv run bankguard train-final` |
 | Explicar el modelo y generar la Model Card | `uv run bankguard explain-report` |
+| Guardar el modelo como una versión nueva | `uv run bankguard register-model` |
+| Ver las versiones y activar una | `uv run bankguard models` y `uv run bankguard activate-model 1` |
+| Vigilar el modelo | `uv run bankguard monitor` |
+| Comprobar los contenedores | `uv run python scripts/check_deployment.py` |
 | Crear `.env` con contraseñas aleatorias | `uv run bankguard init-env` |
 | Cargar los datos en PostgreSQL | `uv run bankguard load` |
 | Publicar el modelo en PostgreSQL | `uv run bankguard publish` |
@@ -217,19 +238,21 @@ Este valor afecta a todos los proyectos de uv de tu usuario; si tienes varios, u
 
 ```text
 src/bankguard/    paquete de la plataforma: datos, variables, modelos, explicaciones, almacén,
-                  dashboard, servicios, asistente, API, interfaz y CLI
+                  dashboard, servicios, asistente, API, interfaz, vigilancia y CLI
 warehouse/        proyecto dbt: modelos y tests SQL
 dashboard/        proyecto de Power BI, sin datos
 sql/              esquema inicial y consultas analíticas
-docker/           imagen de PostgreSQL con sus roles
+docker/           imágenes de PostgreSQL, de la API y de la interfaz
+.github/          integración continua
 notebooks/        análisis razonados que importan del paquete
 configs/          configuración versionada, sin secretos
 tests/            tests unitarios y de integración
-scripts/          generación de la documentación
+scripts/          generación de la documentación y comprobación del despliegue
 docs/             documentación técnica, guías, ADR y diagramas
 data/             datasets locales, nunca versionados
 ```
 
 Más información: [cómo contribuir](CONTRIBUTING.md) ·
 [configuración](docs/guides/configuration.md) · [testing](docs/guides/testing.md) ·
+[despliegue](docs/guides/deployment.md) ·
 [datos](data/README.md)

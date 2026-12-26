@@ -1,4 +1,4 @@
-"""Creation of the local ``.env`` file with random passwords."""
+"""Creation of the local ``.env`` file with random passwords and tokens."""
 
 import re
 import secrets
@@ -6,7 +6,7 @@ from pathlib import Path
 
 from bankguard.core.exceptions import ConfigurationError
 
-_EMPTY_PASSWORD = re.compile(r"^(BANKGUARD_\w*PASSWORD)=[^\S\n]*$", re.MULTILINE)
+_EMPTY_PASSWORD = re.compile(r"^(BANKGUARD_\w*(?:PASSWORD|TOKEN))=[^\S\n]*$", re.MULTILINE)
 _ASSIGNED = re.compile(r"^(BANKGUARD_\w+)=[^\S\n]*\S", re.MULTILINE)
 
 

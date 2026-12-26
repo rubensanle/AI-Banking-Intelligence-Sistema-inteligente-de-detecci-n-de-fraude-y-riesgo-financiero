@@ -31,7 +31,7 @@ from bankguard.models.calibration import Calibrator
 from bankguard.models.economics import Economics
 from bankguard.models.evaluate import RESAMPLES
 from bankguard.models.final import load_model
-from bankguard.models.metrics import Labels, Scores
+from bankguard.models.metrics import Labels
 from bankguard.models.validation import FOLDS, VALIDATION
 from bankguard.warehouse.database import connect
 
@@ -41,25 +41,9 @@ TEST = "test"
 # Explained transactions: the ones that would be reviewed with this daily capacity.
 EXPLAINED_PER_DAY = 400
 REASONS = 5
-PSI_GROUPS = 10
 PERIODS = {"fold_2": "period_2", "fold_3": "period_3", VALIDATION: "validation"}
 # In order: a table goes after those that it references.
 TABLES = ("predictions", "reasons", "features", "model_periods", "model_weeks", "scenarios")
-
-
-def psi(reference: Scores, current: Scores, groups: int = PSI_GROUPS) -> float:
-    """Measure how much a distribution has moved (population stability index).
-
-    The groups have the same number of reference values. Below 0.1 it is usually considered
-    stable; above 0.25, different.
-    """
-    limits = np.unique(np.quantile(reference, np.linspace(0, 1, groups + 1)[1:-1]))
-    shares = []
-    for values in (reference, current):
-        counts = np.bincount(np.searchsorted(limits, values), minlength=len(limits) + 1)
-        shares.append(np.maximum(counts / len(values), 1e-6))  # An empty group has no logarithm.
-    before, after = shares
-    return float(np.sum((after - before) * np.log(after / before)))
 
 
 def predictions(settings: Settings, manifest: dict[str, Any]) -> pd.DataFrame:
@@ -122,7 +106,7 @@ def _weeks(judged: pd.DataFrame) -> pd.DataFrame:
         is_fraud = part["is_fraud"].to_numpy(dtype=bool)
         if is_fraud.any():
             pr_auc = metrics.ranking(is_fraud, probability)["pr_auc"]
-            rows.append((week, pr_auc, psi(reference, probability)))
+            rows.append((week, pr_auc, metrics.psi(reference, probability)))
     return pd.DataFrame(rows, columns=["week_number", "pr_auc", "psi"])
 
 

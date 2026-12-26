@@ -11,6 +11,8 @@
 | Dashboard | `tests/unit` y `tests/integration` | Medidas, campos y datos que coinciden con el modelo | FASE 7 |
 | API, asistente e interfaz | `tests/unit` | Contratos, límites, errores y uso de herramientas | FASE 8 |
 | Consultas del asistente | `tests/integration` | Cada herramienta devuelve la cifra que calcula Python | FASE 8 |
+| Vigilancia y versiones | `tests/unit` y `tests/integration` | Cada señal, qué puede afirmar y la vuelta atrás | FASE 9 |
+| Despliegue | `tests/unit` y `scripts/check_deployment.py` | Puertos, permisos e imágenes; y que lo desplegado responde | FASE 9 |
 
 ## Reglas
 
@@ -74,6 +76,26 @@ Entrenan con datos artificiales, así que no hace falta ejecutar antes el entren
 ```powershell
 uv run pytest tests/unit/test_models.py tests/integration/test_baselines.py
 ```
+
+## Tests de la vigilancia y del despliegue
+
+| Prueba | Qué demuestra |
+|---|---|
+| Un modelo inútil con pocas etiquetas | La respuesta es «no se puede saber», no «funciona» ni «falla» |
+| Un modelo inútil con todas las etiquetas | Se afirma que ha empeorado |
+| Vender otros productos | El cambio se atribuye a la mezcla |
+| Un 1,5 % de ausentes nuevos | No es una alarma |
+| Activar otra versión y volver | Los archivos quedan idénticos a los originales |
+| Una versión alterada o de otras variables | Se rechaza y el modelo en uso no cambia |
+| Leer `docker-compose.yml` | Ningún puerto sale del equipo y cada contenedor solo conoce sus contraseñas |
+
+```powershell
+uv run pytest tests/unit/test_monitoring.py tests/unit/test_deployment.py tests/integration/test_monitoring.py
+```
+
+Los contenedores reales se comprueban con `uv run python scripts/check_deployment.py`, con todo en marcha.
+
+En GitHub, los tests que necesitan PostgreSQL **fallan** si no está disponible. En el equipo se omiten.
 
 ## Tests del asistente
 

@@ -39,5 +39,60 @@ services:
       start_interval: 1s
     stop_grace_period: 60s
 
+  # The services below only start with: docker compose --profile app up --detach --build --wait
+  api:
+    profiles: [app]
+    build:
+      context: .
+      dockerfile: docker/serving/Dockerfile
+      target: api
+    image: bankguard-api
+    environment:
+      # Only the password that reads: neither the superuser nor the one that writes.
+      BANKGUARD_DATABASE__HOST: postgres
+      BANKGUARD_DATABASE__PORT: 5432
+      BANKGUARD_DATABASE__READER_PASSWORD: ${BANKGUARD_DATABASE__READER_PASSWORD:?Run first - uv run bankguard init-env}
+      BANKGUARD_API__TOKEN: ${BANKGUARD_API__TOKEN:?Run first - uv run bankguard init-env}
+      BANKGUARD_ASSISTANT__API_KEY: ${BANKGUARD_ASSISTANT__API_KEY:-}
+      BANKGUARD_ASSISTANT__EFFORT: ${BANKGUARD_ASSISTANT__EFFORT:-medium}
+      BANKGUARD_LOG_LEVEL: ${BANKGUARD_LOG_LEVEL:-INFO}
+    volumes:
+      - ./artifacts/final:/srv/bankguard/artifacts/final:ro
+      - ./data/processed:/srv/bankguard/data/processed:ro
+      - assistant-traces:/srv/bankguard/artifacts/assistant
+    ports:
+      - 127.0.0.1:${BANKGUARD_API__PORT:-8000}:8000
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 1g
+    <<: &restricted
+      read_only: true
+      tmpfs: [/tmp]
+      cap_drop: [ALL]
+      security_opt: [no-new-privileges:true]
+      restart: unless-stopped
+
+  app:
+    profiles: [app]
+    build:
+      context: .
+      dockerfile: docker/serving/Dockerfile
+      target: app
+    image: bankguard-app
+    environment:
+      # It only knows the API: no database, no model and no key of the language model.
+      BANKGUARD_API_URL: http://api:8000
+      BANKGUARD_API__TOKEN: ${BANKGUARD_API__TOKEN:?Run first - uv run bankguard init-env}
+    ports:
+      # Whoever opens it uses the token of the API. Only this computer can.
+      - 127.0.0.1:8501:8501
+    depends_on:
+      api:
+        condition: service_healthy
+    mem_limit: 400m
+    <<: *restricted
+
 volumes:
+  assistant-traces:
   postgres-data:

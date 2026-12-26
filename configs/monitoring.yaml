@@ -1,0 +1,27 @@
+# When to look at the model. Proposed limits for this simulation, explained in docs/governance.md.
+# Population stability index (PSI) of the probabilities and of each feature.
+psi_warning: 0.10
+psi_stop: 0.25
+# Only the features with most weight can change the level: with 280, some always move.
+important_features: 20
+
+# A column that is almost always complete (missing in less than this share of a day)...
+usually_missing: 0.02
+# ...has an incident when it is suddenly missing in this many more points of a day.
+missing_jump: 0.10
+# Days before, to know what is usual.
+history_days: 28
+
+# Points of precision lost with the daily capacity.
+precision_warning: 0.10
+precision_stop: 0.20
+# Relative distance between the predicted and the real fraud rate.
+calibration_warning: 0.25
+calibration_stop: 0.50
+
+# Without this much evidence, nothing is said about the quality of the model.
+minimum_labelled: 0.95
+minimum_frauds: 100
+
+# Weeks of each evaluation.
+block_weeks: 4

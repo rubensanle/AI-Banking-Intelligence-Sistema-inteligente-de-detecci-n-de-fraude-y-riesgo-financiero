@@ -1,0 +1,94 @@
+# Checks of every change. It has no secrets and no data: the tests create artificial transactions.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: 0.14.0
+  MPLBACKEND: agg
+
+# The actions are pinned by commit: a tag can be moved to other code.
+jobs:
+  quality:
+    name: Style, types and lock file
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+      - run: uv sync --locked
+      - run: uv run --no-sync ruff check
+      - run: uv run --no-sync ruff format --check
+      - run: uv run --no-sync mypy
+
+  tests:
+    name: Every test, with PostgreSQL
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+      - run: uv sync --locked
+      - name: Start PostgreSQL with new random passwords
+        run: |
+          uv run --no-sync bankguard init-env
+          docker compose up --detach --build --wait postgres
+      - run: uv run --no-sync pytest --cov --durations=10
+      - name: Messages of PostgreSQL
+        if: failure()
+        run: docker compose logs --tail=100 postgres
+
+  windows:
+    name: Unit tests on Windows
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+      - run: uv sync --locked
+      - run: uv run --no-sync pytest tests/unit
+
+  deployment:
+    name: Build and start the containers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+      - run: uv sync --locked --no-default-groups
+      - name: Start everything, without model or data
+        run: |
+          uv run --no-sync bankguard init-env
+          mkdir -p artifacts/final data/processed
+          docker compose --profile app up --detach --build --wait --wait-timeout 300
+      - run: uv run --no-sync python scripts/check_deployment.py --without-data
+      - name: Messages of the containers
+        if: failure()
+        run: docker compose --profile app logs --tail=100

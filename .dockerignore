@@ -1,0 +1,8 @@
+# Only what the images need. Data, models, passwords and history can never enter by mistake.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!configs
+!src
+**/__pycache__

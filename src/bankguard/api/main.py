@@ -7,13 +7,16 @@ import ipaddress
 import logging
 import secrets
 import time
+import uuid
 from collections import OrderedDict, deque
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from threading import Lock
 from typing import Annotated, Any
+from urllib.parse import quote
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Path, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request, Response
 from fastapi.responses import JSONResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
 
 from bankguard.assistant.agent import Assistant, Conversation
@@ -124,6 +127,11 @@ def _is_local(host: str) -> bool:
         return False
 
 
+def _path(request: Request) -> str:
+    """Return the path without control characters, which could forge an entry of the log."""
+    return quote(request.url.path)
+
+
 def create_app(settings: Settings, client: Any = None) -> FastAPI:  # noqa: ANN401
     """Build the API.
 
@@ -143,11 +151,17 @@ def create_app(settings: Settings, client: Any = None) -> FastAPI:  # noqa: ANN4
     except AssistantError:
         assistant = None  # The rest of the API works without it.
 
-    def authorised(authorization: Annotated[str, Header()] = "") -> None:
+    # Declared as a scheme so that the page of the documentation can ask for the token.
+    bearer = HTTPBearer(auto_error=False)
+
+    def authorised(
+        given: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+    ) -> None:
         if settings.api.token is None:
             return
-        expected = f"Bearer {settings.api.token.get_secret_value()}"
-        if not secrets.compare_digest(authorization.encode(), expected.encode()):
+        expected = settings.api.token.get_secret_value()
+        received = given.credentials if given else ""
+        if not secrets.compare_digest(received.encode(), expected.encode()):
             raise HTTPException(401, "Missing or wrong token", {"WWW-Authenticate": "Bearer"})
 
     app = FastAPI(
@@ -156,12 +170,48 @@ def create_app(settings: Settings, client: Any = None) -> FastAPI:  # noqa: ANN4
         dependencies=[Depends(authorised)],
     )
 
+    @app.middleware("http")
+    async def log_request(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        # Neither the parameters nor the questions: they may hold data of a customer.
+        identifier, start = uuid.uuid4().hex, time.perf_counter()
+        request.state.identifier = identifier
+        fields: dict[str, Any] = {
+            "request": identifier,
+            "method": request.method,
+            "path": _path(request),
+        }
+        try:
+            response = await call_next(request)
+        except Exception:
+            logger.exception("%s %s failed", request.method, fields["path"], extra=fields)
+            raise
+        fields |= {
+            "status": response.status_code,
+            "milliseconds": round(1000 * (time.perf_counter() - start), 1),
+        }
+        # The container asks for its health every few seconds.
+        routine = fields["path"] == "/health" and response.status_code == 200
+        logger.log(
+            logging.DEBUG if routine else logging.INFO,
+            "%s %s %s",
+            request.method,
+            fields["path"],
+            response.status_code,
+            extra=fields,
+        )
+        response.headers["X-Request-ID"] = identifier
+        return response
+
     @app.exception_handler(BankGuardError)
     def failed(request: Request, error: BankGuardError) -> JSONResponse:
         if isinstance(error, NotFoundError):
             return JSONResponse({"detail": str(error)}, 404)
         # The detail goes to the log: it may describe the database or the credentials.
-        logger.error("%s failed: %s", request.url.path, error)
+        logger.error(
+            "%s failed: %s", _path(request), error, extra={"request": request.state.identifier}
+        )
         return JSONResponse({"detail": "The service is not available now"}, 503)
 
     @app.get("/health")

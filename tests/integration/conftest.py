@@ -1,7 +1,9 @@
 """Fixtures shared by the integration tests."""
 
 import json
+import os
 import shutil
+from collections.abc import Generator
 from pathlib import Path
 
 import numpy as np
@@ -19,6 +21,15 @@ from bankguard.models import candidates, final, tuning
 REPOSITORY = Path(__file__).resolve().parents[2]
 SELECTION = Selection(("amount", "client_count_24h", "C1", "V1"), ("product", "card_type"))
 CHOICE = {"strategy": "decay", "calibration": "sigmoid"}
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport() -> Generator[None, pytest.TestReport, pytest.TestReport]:
+    """Fail in continuous integration if PostgreSQL is missing: skipping would look like success."""
+    report = yield
+    if report.skipped and os.environ.get("CI") and "PostgreSQL is not" in str(report.longrepr):
+        report.outcome = "failed"
+    return report
 
 
 @pytest.fixture(scope="session")

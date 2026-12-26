@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from bankguard.services.publish import psi
+from bankguard.models.metrics import psi
 
 
 def test_psi_is_zero_for_the_same_distribution_and_grows_with_the_change() -> None:

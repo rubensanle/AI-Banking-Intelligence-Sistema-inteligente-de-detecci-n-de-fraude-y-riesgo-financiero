@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "bankguard-ai"
-version = "0.9.0"
+version = "0.10.0"
 description = "End-to-end banking fraud intelligence and analytics platform (educational simulation on public datasets)."
 readme = "README.md"
 # Single supported minor version: it is the one the lock file is validated on.
@@ -84,14 +84,24 @@ app = [
     "httpx2>=2.18",
     "streamlit>=1.69",
 ]
-# Phase 9.
-monitoring = [
-    "evidently>=0.7.23",
+# Phase 9: what the container of the API needs. The model is loaded with the code that trained it.
+serving = [
+    { include-group = "data" },
+    { include-group = "models" },
+    "anthropic>=2.25",
+    "fastapi>=0.168",
+    "optuna>=5.1",
+    "psycopg[binary]>=3.3",
+    "shap>=0.54",
+    "uvicorn>=0.34",
 ]
 
 [tool.uv]
 # Grows with the phases: everything the current code and its tests need.
 default-groups = ["dev", "docs", "data", "ml", "xai", "notebooks", "warehouse", "api", "app"]
+
+# XGBoost asks for the libraries of NVIDIA on Linux: hundreds of megabytes that nothing here uses.
+override-dependencies = ["nvidia-nccl-cu13; sys_platform == 'never'"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/bankguard"]
@@ -132,6 +142,7 @@ convention = "google"
 "src/bankguard/eda/**" = ["S608"]
 "src/bankguard/features/**" = ["S608"]
 "src/bankguard/models/**" = ["S608"]
+"src/bankguard/monitoring/**" = ["S608"]
 "src/bankguard/services/**" = ["S608"]
 "src/bankguard/warehouse/**" = ["S608"]
 

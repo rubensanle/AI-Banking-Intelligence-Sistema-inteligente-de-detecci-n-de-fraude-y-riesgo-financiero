@@ -14,7 +14,8 @@ reproducirse en otro equipo.
 - Solo Python 3.12. Es la versión mínima que exigen las versiones actuales de scikit-learn, SHAP,
   XGBoost, SciPy y Fairlearn.
 - Un grupo por ámbito (`data`, `ml`, `api`...). Por defecto se instalan los que necesita el código
-  existente. Con la FASE 8 son todos menos `monitoring`, que llegará en la FASE 9.
+  existente. Con la FASE 9 son todos menos `serving`, que solo
+  usa el contenedor de la API.
 
 ## Alternativas
 
@@ -24,7 +25,7 @@ reproducirse en otro equipo.
 
 ## Consecuencias
 
-- Evidently, previsto para la FASE 9, exige `plotly<6`. El resto del proyecto no usa Plotly: los gráficos
-  se hacen con Matplotlib, Power BI y Streamlit.
+- Evidently, previsto para la FASE 9, se descartó: no funciona con pandas 3 y exige `plotly<6`. Ver el
+  [ADR 0014](0014-monitoring.md). Los gráficos se hacen con Matplotlib, Power BI y Streamlit.
 - El proveedor de LLM se eligió en la FASE 8: Claude, con su biblioteca oficial. Ver el
   [ADR 0012](0012-assistant.md).

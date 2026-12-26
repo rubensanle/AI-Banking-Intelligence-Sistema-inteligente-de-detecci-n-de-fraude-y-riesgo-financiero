@@ -572,3 +572,62 @@ def detection_by_group(panels: dict[str, list[dict[str, Any]]], overall: float) 
     for axis in axes[len(panels) :]:
         axis.set_visible(False)
     return figure
+
+
+@_styled
+def prediction_weeks(
+    week: Sequence[int],
+    change: Sequence[float],
+    mean: Sequence[float],
+    reference: float,
+    warning: float,
+) -> Figure:
+    """Show how the probabilities of each week move away from the reference period."""
+    figure, (left, right) = _figure(1, 2, size=(6.6, 2.7))
+    left.bar(week, change, width=0.75, color=SINGLE)
+    left.axhline(warning, color=FRAUD, linewidth=1.2)
+    left.annotate("Aviso", (min(week), warning), xytext=(0, 3), textcoords="offset points")
+    left.set_ylim(0, max(*change, warning) * 1.2)
+    left.yaxis.set_major_formatter(_TWO_DECIMALS)
+    left.set_title("Cambio de las predicciones (PSI)")
+    # Weeks without data are left empty, not joined with a line.
+    every = range(min(week), max(week) + 1)
+    known = dict(zip(week, mean, strict=True))
+    right.plot(
+        every,
+        [known.get(value, np.nan) for value in every],
+        color=SINGLE,
+        linewidth=2,
+        marker="o",
+        markersize=3,
+    )
+    right.axhline(reference, color=MUTED, linewidth=1.2)
+    right.annotate(
+        "Prueba", (max(week), reference), xytext=(0, 3), textcoords="offset points", ha="right"
+    )
+    right.set_ylim(0, max(*mean, reference) * 1.2)
+    right.yaxis.set_major_formatter(PercentFormatter(1, decimals=0))
+    right.set_title("Probabilidad media de fraude")
+    for axis in (left, right):
+        axis.set_xlabel("Semana")
+        axis.grid(axis="y")
+    return figure
+
+
+@_styled
+def moved_features(values: dict[str, float], warning: float, stop: float) -> Figure:
+    """Show the features whose distribution has moved most."""
+    figure, (axis,) = _figure(size=(6.6, 0.26 * len(values) + 0.7))
+    axis.barh(list(values), list(values.values()), height=0.7, color=SINGLE)
+    axis.invert_yaxis()
+    for limit, name in ((warning, "Aviso"), (stop, "Parada")):
+        axis.axvline(limit, color=FRAUD, linewidth=1.2)
+        axis.annotate(
+            name, (limit, 1), xycoords=("data", "axes fraction"), xytext=(0, 2),
+            textcoords="offset points", ha="center",
+        )  # fmt: skip
+    axis.set_xlim(0, max(*values.values(), stop) * 1.1)
+    axis.xaxis.set_major_formatter(_TWO_DECIMALS)
+    axis.set_xlabel("PSI")
+    axis.grid(axis="x")
+    return figure

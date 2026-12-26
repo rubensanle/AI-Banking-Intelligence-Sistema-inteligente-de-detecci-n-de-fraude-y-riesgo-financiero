@@ -11,7 +11,7 @@
 | Se molesta a un cliente legítimo | Revisión humana, límite de alertas y precisión publicada | El coste de la molestia es un supuesto |
 | El modelo trata peor a un colectivo | Se comparan grupos de operaciones | No hay atributos protegidos: no se puede evaluar con personas |
 | Nadie entiende una decisión | Razones de cada alerta con SHAP | Muchas variables del proveedor no tienen significado público |
-| El fraude cambia y el modelo envejece | Umbrales de aviso definidos abajo | La vigilancia automática llega en la FASE 9 |
+| El fraude cambia y el modelo envejece | Umbrales de aviso definidos abajo | Sin etiquetas recientes no se sabe si acierta menos |
 | Resultados demasiado optimistas | Validación temporal y prueba reservada | Un solo dataset, de seis meses |
 
 ## Marco de referencia
@@ -56,10 +56,15 @@ Valores propuestos para esta simulación. En producción se ajustarían con la e
 | Precisión con la capacidad diaria | Cae 10 puntos | Cae 20 puntos |
 | Media predicha frente a la tasa real | Se separan un 25 % | Se separan un 50 % |
 | PSI de la puntuación | Más de 0,10 | Más de 0,25 |
-| Columna ausente de golpe | Cualquiera de las 20 principales | Varias a la vez |
+| PSI de las 20 variables con más peso | Más de 0,10 en alguna | No para: cambiar los datos no prueba un fallo |
+| Columna ausente de golpe | Cualquiera de las habituales | Varias de las 20 principales a la vez |
 
 La precisión y la PR-AUC tardan en conocerse, porque el fraude se confirma semanas después. El PSI y las
 ausencias avisan antes, ya que no necesitan etiquetas.
+
+`uv run bankguard monitor` calcula estas señales con los límites de `configs/monitoring.yaml` y escribe la
+[vigilancia del modelo](reports/monitoring.md). **Sin etiquetas suficientes, el rendimiento queda como «no se
+puede saber»**: un cambio en los datos es un motivo para mirar, no la prueba de que el modelo falla.
 
 ## Cómo se ha validado
 
@@ -81,6 +86,7 @@ una limitación.
 | ¿Con qué datos se entrenó? | Huella del dataset de variables, en `artifacts/final/manifest.json` |
 | ¿Es este el modelo que se evaluó? | Huella SHA-256: al cargarlo se comprueba y, si cambia, se rechaza |
 | ¿Qué alternativas se probaron? | MLflow (`artifacts/mlflow`) y [Selección del modelo](reports/model_selection.md) |
+| ¿Qué versión se usa y cuál había antes? | Registro de MLflow: `uv run bankguard models` |
 | ¿Por qué se eligió? | ADR 0009 y `configs/final_model.json` |
 | ¿Con qué código y versiones? | Git, `uv.lock` y las versiones guardadas en el manifiesto |
 | ¿Por qué se marcó esta operación? | Contribuciones SHAP, que suman exactamente la probabilidad mostrada |
@@ -108,4 +114,4 @@ En este proyecto todo lo hace una persona. En una entidad, el reparto mínimo se
 - [ ] Las probabilidades siguen calibradas.
 - [ ] Ningún grupo empeora sin explicación.
 - [ ] La Model Card está actualizada.
-- [ ] Hay una versión anterior a la que volver.
+- [ ] Hay una versión anterior a la que volver, y se ha probado `bankguard activate-model`.

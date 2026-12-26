@@ -154,3 +154,40 @@ def test_no_route_changes_a_transaction(tmp_path: Path) -> None:
     }
 
     assert writes == {("post", "/assistant/ask")}
+
+
+def test_every_request_is_logged_without_what_was_asked(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    client = build(tmp_path)
+    with caplog.at_level("INFO", logger="bankguard.api"):
+        client.get("/health")
+        reply = client.get("/assistant/tools?card=4970")
+        ask(client, question="¿Cuánto gastó Ana?")
+        client.get("/transactions/1%0A%1B[31mforged")
+
+    records = [record for record in caplog.records if hasattr(record, "status")]
+    assert [(record.method, record.path, record.status) for record in records] == [  # type: ignore[attr-defined]
+        ("GET", "/assistant/tools", 200),
+        ("POST", "/assistant/ask", 200),
+        ("GET", "/transactions/1%1B%5B31mforged", 422),
+    ]
+    assert reply.headers["X-Request-ID"] == records[0].request  # type: ignore[attr-defined]
+    assert "4970" not in caplog.text
+    assert "Ana" not in caplog.text
+
+
+def test_a_failure_can_be_found_in_the_log(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    def broken(*_: Any) -> None:
+        raise ValueError("unexpected")
+
+    client = build(tmp_path)
+    assert client.get("/overview").status_code == 503  # There is no database.
+    monkeypatch.setattr(Queries, "overview", broken)
+    assert client.get("/overview").status_code == 500
+
+    handled, unexpected = (r for r in caplog.records if r.name == "bankguard.api.main")
+    assert handled.request  # type: ignore[attr-defined]
+    assert unexpected.exc_info

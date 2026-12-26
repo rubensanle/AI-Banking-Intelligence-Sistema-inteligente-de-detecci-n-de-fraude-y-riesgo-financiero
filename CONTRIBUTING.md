@@ -29,8 +29,8 @@ Después se ejecuta `uv lock` y se versiona `uv.lock` junto al cambio.
 El propietario del repositorio es la única persona que ejecuta `add`, `commit` y `push`. Las
 herramientas de IA pueden modificar archivos y proponer comandos, pero no alterar el historial.
 
-1. Se trabaja sobre `main`, con un commit por unidad de cambio revisable. Al integrar CI en la
-   FASE 9 se valorará pasar a ramas cortas con pull request.
+1. Se trabaja sobre `main`, con un commit por unidad de cambio revisable. La integración
+   continua se ejecuta en cada subida; con más personas convendría usar ramas y pull requests.
 2. Antes de cada commit se revisa `git diff` y se ejecutan las comprobaciones.
 3. Los mensajes siguen Conventional Commits: `tipo(ámbito): descripción en imperativo`.
 

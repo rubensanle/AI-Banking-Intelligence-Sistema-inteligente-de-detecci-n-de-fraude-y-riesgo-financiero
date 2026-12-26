@@ -29,16 +29,18 @@ API. `bankguard app` se los pasa.
 |---|---|---|
 | `BANKGUARD_API__HOST` | `127.0.0.1` | Dónde escucha. Otra dirección exige un token |
 | `BANKGUARD_API__PORT` | `8000` | Puerto |
-| `BANKGUARD_API__TOKEN` | Sin token | Al menos 20 caracteres |
+| `BANKGUARD_API__TOKEN` | Lo genera `init-env` | Al menos 20 caracteres. Sin él, la API solo escucha en este equipo |
 | `BANKGUARD_API__QUESTIONS_PER_MINUTE` | `10` | Límite de preguntas por equipo |
 | `BANKGUARD_ASSISTANT__API_KEY` | Vacía | Clave de Claude. Sin ella se usan las credenciales habituales de Anthropic |
 | `BANKGUARD_ASSISTANT__MODEL` | `claude-opus-5-6` | Modelo de lenguaje |
 | `BANKGUARD_ASSISTANT__EFFORT` | `medium` | Cuánto razona: `low`, `medium` o `high` |
 
+Los contenedores reciben estas variables desde `docker-compose.yml`, y solo las que cada uno necesita.
+
 ## Contraseñas locales
 
-`uv run bankguard init-env` crea `.env` a partir de `.env.example` y genera las contraseñas. Si el archivo ya
-existe, solo añade las que faltan. Docker Compose lee ese mismo archivo.
+`uv run bankguard init-env` crea `.env` a partir de `.env.example` y genera las contraseñas y el token de la API.
+Si el archivo ya existe, solo añade lo que falte. Docker Compose lee ese mismo archivo.
 
 PostgreSQL fija las contraseñas al crear el volumen. Para cambiarlas hay que recrearlo, y los datos se
 recuperan desde Parquet:
@@ -49,6 +51,12 @@ docker compose up -d --wait
 uv run bankguard load
 uv run bankguard transform
 ```
+
+## Límites de la vigilancia
+
+`configs/monitoring.yaml` contiene los límites que separan lo normal del aviso y de la parada. Es un archivo
+propio porque no son ajustes del programa, sino decisiones sobre el modelo: cambiarlos se revisa como un
+cambio de criterio. Un límite de aviso mayor que el de parada se rechaza.
 
 ## Añadir un ajuste
 

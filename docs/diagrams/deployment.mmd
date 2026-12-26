@@ -1,0 +1,23 @@
+flowchart LR
+    USER["<b>Navegador</b><br/>este equipo"]
+    subgraph DOCKER["Docker: puertos solo en 127.0.0.1"]
+        APP["<b>app</b> :8501<br/>solo conoce la API"]
+        API["<b>api</b> :8000<br/>exige un token"]
+        PG["<b>postgres</b> :5433<br/>almacén analítico"]
+    end
+    FILES["<b>Modelo y variables</b><br/>montados en modo lectura"]
+    CLI["<b>Comandos bankguard</b><br/>entrenar, publicar, vigilar"]
+    REG["<b>Registro de MLflow</b><br/>versiones del modelo"]
+    USER --> APP -->|"token"| API
+    USER -->|"token"| API
+    API -->|"usuario que solo lee"| PG
+    FILES --> API
+    CLI -->|"usuario que escribe"| PG
+    CLI --> FILES
+    CLI <--> REG
+    classDef data fill:#e3f1ec,stroke:#2f7d62
+    classDef ml fill:#fdf0e0,stroke:#b3701d
+    classDef serve fill:#e6eef7,stroke:#1f4e79
+    class PG data
+    class FILES,CLI,REG ml
+    class USER,APP,API serve

@@ -180,3 +180,40 @@ def test_links_and_pictures_of_the_documents_exist() -> None:
     ]
 
     assert missing == []
+
+
+def test_the_chapter_of_monitoring_is_current() -> None:
+    facts = findings("monitoring")
+    tested, *new = facts["blocks"]
+    last = new[-1]
+    before, now = tested["data"]["products"]["W"], last["data"]["products"]["W"]
+    year_before = last["data"]["products_year_before"]["W"]
+    filled_before, filled_now = last["data"]["missing"]["D15"]
+    days = [incident for block in new for incident in block["data"]["incidents"]]
+    (lost,) = (incident for incident in days if incident["day"] == 274)
+    unlabelled = number(sum(block["transactions"] for block in new))
+    quoted = [
+        f"El dataset incluye {unlabelled} operaciones",
+        *(
+            f"| {block['weeks'][0]} a {block['weeks'][1]} | {block['data']['over_stop']} "
+            f"| {block['data']['over_stop_same_mix']} | {number(block['prediction']['psi'], 3)} "
+            "| No se puede saber |"
+            for block in new
+        ),
+        f"baja del {percent(before)} al {percent(now)}",
+        f"estaba en el {percent(year_before)}",
+        f"en el {percent(filled_before)} de las operaciones y ahora, en el {percent(filled_now)}",
+        f"en el {percent(lost['share'])} de las operaciones",
+        f"Hay {last['data']['over_stop']} variables con mucha deriva",
+    ]
+
+    assert [text for text in quoted if text not in chapter(9)] == []
+    assert len(days) == 6
+    assert "Seis días de este periodo" in chapter(9)
+    assert {block["performance"]["level"] for block in new} == {"unknown"}
+    assert {block["prediction"]["level"] for block in new} == {"normal"}
+    assert f"con {unlabelled} operaciones posteriores" in read("README.md")
+
+
+def test_the_monitored_model_is_the_published_one() -> None:
+    assert findings("monitoring")["model_sha256"] == findings("final")["model_sha256"]

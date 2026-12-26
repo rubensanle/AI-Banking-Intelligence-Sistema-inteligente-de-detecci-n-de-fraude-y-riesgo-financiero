@@ -2,8 +2,8 @@
 title: "BANKGUARD AI"
 subtitle: "Plataforma end-to-end de detección de fraude y análisis bancario"
 author: "rubensanle"
-version: "0.9.0"
-status: "FASE 8: asistente de análisis"
+version: "0.10.0"
+status: "FASE 9: MLOps y despliegue"
 date: "26 de diciembre de 2026"
 disclaimer: "Proyecto educativo y de portfolio basado en datasets públicos. No es una solución bancaria certificada y no debe utilizarse para tomar decisiones sobre clientes reales."
 ---
@@ -63,13 +63,13 @@ Cada fase del proyecto añade un capítulo y conserva los anteriores. Las decisi
 
 # Arquitectura
 
-Este capítulo describe la arquitectura objetivo. En la versión actual existen todos los módulos menos `monitoring`, que llegará en la FASE 9.
+Este capítulo describe la arquitectura. Con la FASE 9 existen todos los módulos.
 
 ## Vista general
 
 El verde identifica los datos; el naranja, la modelización; y el azul, el consumo.
 
-![Flujo de datos entre los componentes previstos](diagrams/architecture.png)
+![Flujo de datos entre los componentes](diagrams/architecture.png)
 
 ## Principios
 
@@ -80,7 +80,7 @@ El verde identifica los datos; el naranja, la modelización; y el azul, el consu
 
 ## Dependencias entre módulos
 
-Los módulos destacados son los implementados hasta ahora. Cada flecha significa «puede importar a».
+Cada flecha significa «puede importar a».
 
 ![Dependencias permitidas entre módulos](diagrams/modules.png)
 
@@ -113,7 +113,9 @@ Los módulos destacados son los implementados hasta ahora. Cada flecha significa
 | Explicabilidad | SHAP | Explicaciones globales y locales con una misma base |
 | Visión de negocio | Power BI | Es la herramienta habitual en banca |
 | Modelo de lenguaje | Claude | Uso fiable de herramientas y biblioteca oficial |
-| Drift | Evidently | Informes y métricas ya implementados |
+| Vigilancia | Código propio | Reglas propias y sin dependencias incompatibles |
+| Despliegue | Docker Compose | Tres contenedores en un equipo |
+| Integración continua | GitHub Actions | Está junto al código |
 | Interfaz | FastAPI y Streamlit | Contratos tipados e interfaz en Python |
 
 Tecnologías descartadas por ahora:
@@ -121,6 +123,7 @@ Tecnologías descartadas por ahora:
 - **LIME:** se solapa con SHAP, y sus explicaciones pueden variar entre ejecuciones porque dependen de un muestreo aleatorio.
 - **RAG:** las preguntas principales se responden con datos estructurados, para los que son más fiables las herramientas con parámetros.
 - **CatBoost:** LightGBM y XGBoost ya empatan. Un tercer algoritmo de la misma familia no cambiaría la decisión.
+- **Evidently:** estaba previsto, pero su última versión no funciona con pandas 3.
 - **Plotly:** Matplotlib, Power BI y Streamlit cubren todos los gráficos.
 - **Kafka, Spark, Airflow y Kubernetes:** resuelven problemas de escala y operación que este proyecto no tiene.
 
@@ -274,7 +277,7 @@ La cobertura indica que cada línea se ha ejecutado en algún test, no que el c�
 | Problema | Solución |
 |-------------------------------------|---------------------------------------|
 | Windows limita las rutas a 260 caracteres y la del proyecto ya ocupa 126 | Entorno virtual fuera del repositorio, mediante `UV_PROJECT_ENVIRONMENT` |
-| Evidently exige una versión de Plotly anterior a la 6 | Se fija Plotly 5 y se revisará en la FASE 9 |
+| Evidently exige una versión de Plotly anterior a la 6 | Se fijó Plotly 5. En la FASE 9 se descartó Evidently |
 | pydantic-settings ignora sin avisar un YAML inexistente | `load_settings` comprueba antes que el archivo existe |
 | Una clave ajena en `.env` detiene el arranque | Se adopta como norma: solo variables `BANKGUARD_` |
 | Un test usaba una función de pypdf en desuso | Lo detectó la política de avisos como errores; se corrigió |
@@ -284,7 +287,7 @@ La cobertura indica que cada línea se ha ejecutado en algún test, no que el c�
 ## Limitaciones
 
 - Los grupos `data`, `ml`, `xai`, `api`, `app`, `monitoring`, `notebooks` y `warehouse` están resueltos, pero no instalados ni probados.
-- Solo se ha comprobado en Windows 11. Linux se validará al incorporar CI en la FASE 9.
+- Solo se comprobó en Windows 11. Linux se validó en la FASE 9.
 - El proveedor del LLM se elegirá en la FASE 8.
 - El repositorio no tiene licencia; mientras no se añada una, no se concede permiso de reutilización.
 
@@ -1585,6 +1588,175 @@ La FASE 9 empaquetará la API, automatizará los tests y vigilará el modelo. Lo
 
 **¿Funciona bien?** La parte determinista está probada. Las respuestas del modelo de lenguaje no las he medido todavía, y tengo preparadas las preguntas para hacerlo.
 
+# FASE 9: MLOps, tests y despliegue
+
+## Qué construimos y por qué
+
+Lo necesario para que otra persona ejecute la plataforma, sepa qué modelo usa y se entere si algo va mal.
+
+**Problema que resuelve.** Un modelo que solo funciona en el equipo de quien lo creó no sirve a nadie. Y uno que nadie vigila puede fallar durante meses sin que se note.
+
+**La regla principal.** Que los datos cambien no demuestra que el modelo acierte menos. Sin etiquetas, la respuesta honesta es «no se puede saber».
+
+## Alternativas y decisiones
+
+| Decisión | Alternativas | Motivo |
+|------------------------|------------------------|------------------------------------------|
+| Registro de MLflow en un archivo | Servidor de MLflow | Una sola persona no necesita otro servicio |
+| Activar un modelo es una orden aparte | Activarlo al entrenar | Lo decide una persona, y se puede deshacer |
+| Docker Compose | Kubernetes, nube | Son tres contenedores en un equipo |
+| Dos imágenes | Una sola | La interfaz no conoce ni la base ni el modelo |
+| Vigilancia propia | Evidently | No funciona con pandas 3 y no conoce nuestras reglas |
+| Programador del sistema | Airflow | Es una tarea semanal |
+
+El detalle está en los ADR 0013 y 0014.
+
+## Archivos principales
+
+| Archivo | Función |
+|--------------------------------------|------------------------------------------|
+| `src/bankguard/monitoring/drift.py` | Cambios en los datos y en las predicciones |
+| `src/bankguard/monitoring/performance.py` | Rendimiento, solo si hay etiquetas |
+| `src/bankguard/monitoring/evaluate.py` | Evaluación periódica e historial |
+| `src/bankguard/models/registry.py` | Versiones del modelo y vuelta atrás |
+| `configs/monitoring.yaml` | Límites de cada señal |
+| `docker/serving/Dockerfile` | Imágenes de la API y de la interfaz |
+| `docker-compose.yml` | Los tres contenedores y sus permisos |
+| `.github/workflows/ci.yml` | Integración continua |
+| `scripts/check_deployment.py` | Comprueba lo desplegado |
+| `docs/guides/deployment.md` | Instrucciones paso a paso |
+
+## Las tres señales de la vigilancia
+
+| Señal | Pregunta | Cómo se mide | ¿Necesita etiquetas? |
+|------------------|--------------------------|--------------------------|-----------|
+| *Data drift* | ¿Han cambiado los datos? | PSI de cada variable y columnas ausentes | No |
+| *Prediction drift* | ¿Han cambiado las predicciones? | PSI de la probabilidad | No |
+| Degradación | ¿Acierta menos? | PR-AUC, precisión y calibración | Sí |
+
+El **PSI** reparte una variable en diez grupos y compara cuántas operaciones caen en cada uno antes y ahora. Cero es idéntico; por encima de 0,25 el cambio es grande.
+
+**Cuándo se opina sobre el rendimiento.** Hace falta la etiqueta del 95 % de las operaciones y al menos 100 fraudes. Con menos no basta, porque lo primero que se investiga es lo más sospechoso y no representa al resto.
+
+**Cuándo se afirma que ha empeorado.** Solo si el intervalo de confianza queda entero por debajo del de referencia.
+
+## Qué se ha encontrado
+
+El dataset incluye 506.691 operaciones posteriores a la prueba y sin etiqueta. Es una situación realista para probar la vigilancia.
+
+| Semanas | Variables con PSI desde 0,25 | Con la misma mezcla de productos | PSI de las predicciones | Rendimiento |
+|----------|--------------|--------------|--------------|------------------|
+| 30 a 33 | 0 | 0 | 0,004 | No se puede saber |
+| 34 a 37 | 0 | 0 | 0,007 | No se puede saber |
+| 38 a 41 | 0 | 0 | 0,013 | No se puede saber |
+| 42 a 45 | 35 | 3 | 0,006 | No se puede saber |
+| 46 a 49 | 36 | 35 | 0,008 | No se puede saber |
+| 50 a 53 | 39 | 37 | 0,046 | No se puede saber |
+| 54 a 56 | 165 | 53 | 0,019 | No se puede saber |
+
+![Cambio de las predicciones por semana](figures/monitoring/predictions.png)
+
+**Los datos cambian mucho al final, y hay dos causas.**
+
+1. **La temporada.** El producto W baja del 76,9 % al 45,0 % de las operaciones. Cincuenta y dos semanas antes también estaba en el 52,5 %. Parece un efecto de fin de año, aunque un solo año no permite confirmarlo.
+2. **Un cambio del proveedor.** Una familia de variables deja de llegar vacía: a `D15` le faltaba el dato en el 10,5 % de las operaciones y ahora, en el 0,1 %. Esto no lo explican los productos.
+
+**Las predicciones casi no se mueven.** Es una buena señal, pero no una prueba: el fraude podría haber cambiado sin que el modelo lo notara.
+
+**Hay días con fallos de datos.** Seis días de este periodo llegan sin alguna columna que casi nunca falta. El 274 falta `C13`, la variable con más peso, en el 35,6 % de las operaciones. Una media de cuatro semanas lo ocultaría.
+
+**Qué haría un banco:** avisar al proveedor, etiquetar cuanto antes una muestra al azar y no cambiar el modelo hasta tenerla.
+
+## Versiones del modelo
+
+Cada versión guarda el modelo, sus predicciones de prueba y su huella. Volver a la anterior es una orden:
+
+```powershell
+uv run bankguard models
+uv run bankguard activate-model 1
+```
+
+Se rechaza una versión si el archivo ha cambiado o si se entrenó con otras variables. Tampoco se sustituye un modelo sin registrar, porque se perdería.
+
+## Despliegue
+
+![Contenedores, puertos y permisos](diagrams/deployment.png)
+
+| Medida | Qué evita |
+|------------------------------|--------------------------------------------|
+| Puertos solo en este equipo | Que alguien de la red entre |
+| La API exige un token | Que otro programa la use |
+| Solo la contraseña de lectura | Que un fallo de la API borre datos |
+| Contenedor de solo lectura y sin administrador | Que un atacante modifique el sistema |
+| Datos y modelo fuera de la imagen | Distribuir un dataset que no se puede redistribuir |
+| Imágenes y acciones fijadas por huella | Que cambie su contenido sin avisar |
+
+La API escribe una línea por petición con su identificador, estado y duración. **No guarda las preguntas ni los parámetros.**
+
+## Integración continua
+
+Con cada cambio, GitHub comprueba el estilo y los tipos, ejecuta los tests en Linux con PostgreSQL y en Windows, construye las imágenes y las arranca. No usa secretos ni datos reales.
+
+## Resultados
+
+- **Los contenedores funcionan con los datos reales.** Las respuestas de la API en Linux son idénticas a las de Windows en las 27 rutas comparadas, incluidas 20 explicaciones.
+- **Ocupan poca memoria:** entre 240 y 390 MB la API, según el uso, y menos de 60 MB la interfaz.
+- **La vuelta atrás se ha probado:** los archivos restaurados son iguales a los originales.
+- **El PSI se ha comprobado** con un segundo cálculo independiente en ocho variables: coincide.
+- **Funciona en Linux.** En un contenedor preparado como el de la integración continua se superaron 363 tests. Otros 8 se omitieron porque necesitan los datos reales.
+- **Se instala desde cero.** Con las descargas ya hechas, preparar el entorno tarda medio minuto.
+- **Pendiente: la primera ejecución en GitHub.** Ocurrirá al subir los cambios, y eso lo hace el propietario del repositorio.
+
+## Calidad y tests
+
+| Qué se prueba | Cómo |
+|----------------------------------|---------------------------------------------|
+| Que no se afirma lo que no se sabe | Un modelo inútil con pocas etiquetas da «no se puede saber»; un resultado que puede ser azar no prueba nada |
+| Que una degradación real se detecta | El mismo modelo con todas las etiquetas |
+| Que la temporada no se confunde con un fallo | Se simula vender otros productos |
+| Que se puede volver atrás | Se activa otra versión y se restaura la primera |
+| Que nada queda expuesto | Se leen los puertos y contraseñas de cada contenedor |
+| Que el registro no guarda datos de clientes | Se buscan en él los parámetros y las preguntas |
+
+Resultado de todo el proyecto: 375 tests de Python superados, 0 fallidos, con una cobertura del 95 %.
+
+Además, se rompió a propósito el código nuevo en 19 puntos, para comprobar que los tests lo notan. Cuatro roturas pasaron inadvertidas y se añadieron los tests que faltaban.
+
+## Problemas encontrados y soluciones
+
+| Problema | Solución |
+|-------------------------------------|---------------------------------------|
+| Un 2,7 % de ausentes nuevos disparaba el PSI de `C13` | Un tamaño mínimo para los grupos vacíos |
+| La deriva de datos ponía el modelo en «parada» en cinco evaluaciones seguidas | Solo avisa: las predicciones no se movían |
+| Al volver a otra versión, los informes la rechazaban | Al activarla se rehace su evaluación |
+| Streamlit consultaba la IP pública a un servicio externo | Se le indica la dirección |
+| XGBoost instalaba bibliotecas de NVIDIA en Linux | Se excluyen: no se usa GPU |
+
+## Limitaciones
+
+- No se ha medido el rendimiento en los datos nuevos, porque no tienen etiquetas.
+- Los límites se han ajustado con los mismos datos que se vigilan.
+- El PSI no ve cambios en la relación entre variables.
+- Las operaciones se puntúan por lotes, no en tiempo real.
+- Hay un solo token para todos los usuarios.
+- El aviso es un código de salida: nadie recibe un mensaje.
+
+## Conexión con las siguientes fases
+
+La FASE 10 revisará el conjunto y preparará la presentación del proyecto.
+
+## Preguntas de entrevista
+
+**¿En qué se diferencian data drift, prediction drift y degradación?** En qué se mira: lo que entra, lo que sale y si acierta. Solo la última necesita saber qué fue fraude.
+
+**Hay 165 variables con mucha deriva. ¿Reentrenarías?** No todavía. Busqué la causa: la temporada y un cambio del proveedor. Las predicciones no se han movido y no tengo etiquetas nuevas de las que aprender.
+
+**¿Por qué no usaste Evidently?** Era el plan. Su última versión no funciona con pandas 3, y no compensa rebajar pandas en todo el proyecto: las medidas ocupan unas doscientas líneas.
+
+**¿Cómo vuelves a un modelo anterior?** Con una orden. Se comprueba la huella, se restauran los archivos y se publican de nuevo sus predicciones.
+
+**¿Es seguro para producción?** No. Faltan usuarios con permisos, cifrado, copias de seguridad y avisos. La guía de despliegue los enumera.
+
 # Conclusiones
 
 El proyecto se instala con un comando, valida sus datos y genera su documentación. La FASE 1 confirma que IEEE-CIS es adecuado: hay volumen, fraude suficiente y señal.
@@ -1599,6 +1771,8 @@ La FASE 5 elige XGBoost y lo examina una sola vez: PR-AUC de 0,575 en semanas nu
 
 La FASE 6 permite explicar cada predicción y deja claro el límite principal: el 74,4 % del peso del modelo procede de variables sin significado público. La FASE 7 lleva los resultados a negocio, con las mismas cifras que los informes técnicos. La FASE 8 permite preguntar por ellos sin que el modelo de lenguaje toque la base de datos.
 
+La FASE 9 hace que otra persona pueda desplegarlo, cambiar de modelo y vigilarlo. También muestra un límite habitual en banca: los datos han cambiado, las predicciones no, y sin etiquetas no se puede saber si el modelo sigue acertando igual.
+
 Quedan tres incertidumbres: qué significan las variables del proveedor, si estas conclusiones valen para otra entidad y cómo responde el asistente con un modelo de lenguaje real, que está pendiente de medir.
 
 # Glosario técnico
@@ -1611,6 +1785,7 @@ Quedan tres incertidumbres: qué significan las variables del proveedor, si esta
 | Beneficio esperado | Importe que se espera recuperar al revisar una operación, menos lo que cuesta revisarla |
 | Brier | Error cuadrático medio de una probabilidad; menos es mejor |
 | Calibración | Grado en que una probabilidad predicha coincide con la frecuencia real |
+| Contenedor | Programa empaquetado con todo lo que necesita para funcionar igual en otro equipo |
 | Contrato de datos | Reglas que una tabla debe cumplir para poder utilizarse |
 | Data drift | Cambio en la distribución de las variables de entrada |
 | Data leakage | Uso en el entrenamiento de información que no existiría al predecir |
@@ -1627,6 +1802,7 @@ Quedan tres incertidumbres: qué significan las variables del proveedor, si esta
 | Índice de estabilidad de población (PSI) | Medida de cuánto cambia el reparto de una variable entre dos periodos |
 | Índice parcial | Índice que solo incluye las filas que cumplen una condición |
 | Intervalo de Wilson | Intervalo de confianza para proporciones, fiable con tasas bajas |
+| Integración continua | Comprobaciones automáticas con cada cambio del código |
 | Lift | Tasa de fraude de un grupo dividida entre la tasa global |
 | Lock file | Archivo con la versión exacta de cada dependencia |
 | Log-odds | Escala de la probabilidad en la que los efectos se suman |
@@ -1646,6 +1822,7 @@ Quedan tres incertidumbres: qué significan las variables del proveedor, si esta
 | Prediction drift | Cambio en la distribución de las predicciones |
 | Prompt injection | Texto que intenta que un modelo de lenguaje incumpla sus instrucciones |
 | RAG | Dar a un modelo de lenguaje textos encontrados por parecido con la pregunta |
+| Registro de modelos | Lugar donde se guarda cada versión de un modelo y cuál está en uso |
 | Recall@K | Proporción del fraude total contenida en las K operaciones de mayor riesgo |
 | SHAP | Método que reparte una predicción entre las variables que la producen |
 | Submuestreo | Entrenar con todos los fraudes y solo una parte de las operaciones legítimas |
@@ -1673,6 +1850,10 @@ Quedan tres incertidumbres: qué significan las variables del proveedor, si esta
 - Documentación de FastAPI: <https://fastapi.tiangolo.com/>
 - Documentación de Streamlit: <https://docs.streamlit.io/>
 - Uso de herramientas con Claude: <https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview>
+- Registro de modelos de MLflow: <https://mlflow.org/docs/latest/ml/model-registry/>
+- Documentación de Docker Compose: <https://docs.docker.com/compose/>
+- uv en Docker: <https://docs.astral.sh/uv/guides/integration/docker/>
+- Seguridad de GitHub Actions: <https://docs.github.com/en/actions/reference/security/secure-use>
 - Reglamento (UE) 2024/1689, de inteligencia artificial: <https://eur-lex.europa.eu/eli/reg/2024/1689/oj>
 - SR 26-2, guía de riesgo de modelo: <https://www.federalreserve.gov/supervisionreg/srletters/sr2602.htm>
 - Documentación de Typst: <https://typst.app/docs/>

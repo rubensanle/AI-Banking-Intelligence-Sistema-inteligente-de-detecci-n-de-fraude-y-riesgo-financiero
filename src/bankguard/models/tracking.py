@@ -19,7 +19,8 @@ DATABASE = "mlflow.db"
 
 
 @contextmanager
-def _experiment(directory: Path, name: str) -> Iterator[None]:
+def experiment(directory: Path, name: str) -> Iterator[None]:
+    """Use a local experiment, created if needed, and leave the rest of MLflow as it was."""
     directory.mkdir(parents=True, exist_ok=True)
     previous = mlflow.get_tracking_uri()
     mlflow.set_tracking_uri(tracking_uri(directory))
@@ -41,7 +42,7 @@ def log_search(directory: Path, found: dict[str, Any]) -> None:
     """Register a search of settings: a run with the result and one inside per trial."""
     os.environ.setdefault("GIT_PYTHON_REFRESH", "quiet")
     with (
-        _experiment(directory, "tuning"),
+        experiment(directory, "tuning"),
         mlflow.start_run(run_name=f"{found['model']} search", tags={"model": found["model"]}),
     ):
         mlflow.log_params(found["parameters"])
@@ -63,7 +64,7 @@ def log_candidates(
     directory: Path, manifest: dict[str, Any], measured: dict[str, dict[str, Any]]
 ) -> None:
     """Register the candidates with their PR-AUC in each fold."""
-    with _experiment(directory, "candidates"):
+    with experiment(directory, "candidates"):
         for name, result in measured.items():
             runs = [run for run in manifest["runs"] if run["name"] == name]
             if not runs:
@@ -82,7 +83,7 @@ def log_candidates(
 
 def log_final(directory: Path, manifest: dict[str, Any], measured: dict[str, Any]) -> None:
     """Register the final model with its result in the test partition."""
-    with _experiment(directory, "final"), mlflow.start_run(run_name=manifest["choice"]["model"]):
+    with experiment(directory, "final"), mlflow.start_run(run_name=manifest["choice"]["model"]):
         mlflow.log_params(manifest["parameters"] | manifest["choice"])
         mlflow.set_tags(
             {name: manifest[name] for name in ("features_fingerprint", "model_sha256", "seed")}
@@ -97,3 +98,20 @@ def log_final(directory: Path, manifest: dict[str, Any], measured: dict[str, Any
             }
         )
         mlflow.log_dict(json.loads(json.dumps(manifest)), "manifest.json")
+
+
+def log_monitoring(directory: Path, facts: dict[str, Any]) -> None:
+    """Register an evaluation of the model in use: one run, with a step for each block."""
+    with experiment(directory, "monitoring"), mlflow.start_run():
+        mlflow.set_tags({"model_sha256": facts["model_sha256"]})
+        for step, block in enumerate(facts["blocks"]):
+            measures = {
+                "score_psi": block["prediction"]["psi"],
+                "mean_probability": block["prediction"]["mean"],
+                "features_over_warning": block["data"]["over_warning"],
+                "days_with_missing_columns": len(block["data"]["incidents"]),
+            }
+            if block["performance"]["measured"]:  # Without labels there is nothing to register.
+                measures["pr_auc"] = block["performance"]["measured"]["pr_auc"]
+            mlflow.log_metrics(measures, step=step)
+        mlflow.log_dict(json.loads(json.dumps(facts)), "monitoring.json")
