@@ -27,7 +27,7 @@ from bankguard.explain.contributions import (
     saved,
 )
 from bankguard.features.build import FEATURES_FILE
-from bankguard.features.catalog import ORIGINS
+from bankguard.features.catalog import FEATURES, ORIGINS
 from bankguard.features.preprocess import load_partition
 from bankguard.models import metrics
 from bankguard.models.evaluate import CAPACITY
@@ -278,6 +278,11 @@ def model_card(facts: dict[str, Any], tested: dict[str, Any]) -> str:
     ]
     settings = [[f"`{name}`", number(value, 4) if isinstance(value, float) else number(value)]
                 for name, value in tested["parameters"].items()]  # fmt: skip
+    reliability = [
+        [number(row["transactions"]), percent(row["predicted"]), percent(row["observed"])]
+        for row in test["reliability"]
+    ]
+    top = test["reliability"][-1]
     return f"""# Model Card: BANKGUARD, probabilidad de fraude
 
 > Generada con `uv run bankguard explain-report`. No editar a mano.
@@ -292,6 +297,7 @@ def model_card(facts: dict[str, Any], tested: dict[str, Any]) -> str:
 | Entrenado con | {number(tested["learnt"]["transactions"])} operaciones, semanas {
         tested["learnt"]["weeks"][0]
     } a {tested["learnt"]["weeks"][1]} de IEEE-CIS |
+| Quién la mantiene | El autor del repositorio, sin un equipo de validación independiente |
 | Huella del modelo | `{tested["model_sha256"][:16]}` |
 | Huella de los datos | `{tested["features_fingerprint"][:16]}` |
 | Estado | Demostración educativa. No validado para uso real |
@@ -302,6 +308,15 @@ def model_card(facts: dict[str, Any], tested: dict[str, Any]) -> str:
 - **Quién decide:** siempre una persona. El modelo no bloquea operaciones.
 - **Para qué no:** denegar servicios, evaluar la solvencia, juzgar a un cliente o actuar sin
   revisión. Tampoco para datos distintos de los de entrenamiento sin volver a validarlo.
+
+## Datos
+
+- **Origen:** IEEE-CIS Fraud Detection, público y anónimo. No contiene nombres ni direcciones
+  completas.
+- **Orden temporal:** el modelo aprende del pasado y se prueba con semanas posteriores, con una de
+  separación. Ninguna variable usa operaciones futuras ni etiquetas de fraude anteriores.
+- **Selección:** se conservan {tested["features"]} de {len(FEATURES)} variables, con reglas fijadas
+  antes de la prueba. Ver el [análisis de variables](reports/feature_analysis.md).
 
 ## Rendimiento
 
@@ -323,6 +338,18 @@ ninguna decisión.
 | Probabilidad media predicha y tasa real | {percent(test["calibration"]["mean_predicted"])} y {
         percent(test["calibration"]["mean_observed"])
     } |
+
+## Qué significa la probabilidad
+
+Operaciones de la prueba, ordenadas por la probabilidad que da el modelo:
+
+{table(["Operaciones", "Predicho", "Fraude real"], reliability)}
+
+La media es correcta, pero **las probabilidades más altas están infladas**: donde el modelo dice
+de media un {percent(top["predicted"])}, el fraude real es del {percent(top["observed"])}. Un
+«100 %» en pantalla es un redondeo, no una certeza. No afecta al orden de las revisiones, pero sí a
+un cálculo de dinero en ese tramo. No se ha corregido porque se vio en la prueba, y ajustarlo con
+ella la invalidaría.
 
 ## Diferencias entre grupos
 
@@ -346,6 +373,15 @@ atributos protegidos en los datos: **la equidad entre personas no se puede evalu
 - Las etiquetas pueden tener errores y no se sabe cuándo se confirmó cada fraude.
 - El cliente es una aproximación: el dataset no lo identifica.
 - El fraude cambia. El rendimiento debe vigilarse y el modelo, reentrenarse.
+
+## Vigilancia y vuelta atrás
+
+- `bankguard monitor` compara los datos y las predicciones nuevas con los de un periodo de
+  referencia. Ver la [vigilancia](reports/monitoring.md).
+- El rendimiento solo se juzga con etiquetas suficientes. Sin ellas, la respuesta es «no se puede
+  saber».
+- `bankguard models` muestra las versiones guardadas y `bankguard activate-model` activa otra.
+- Si el modelo se para, quedan las reglas del almacén, que no dependen de él.
 
 ## Ajustes
 

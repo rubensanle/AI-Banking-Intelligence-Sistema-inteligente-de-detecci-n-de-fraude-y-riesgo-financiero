@@ -68,6 +68,55 @@ def _number(value: float, decimals: int = 1, sign: str = "") -> str:
     return text.replace(",", "_").replace(".", ",").replace("_", ".")
 
 
+def _reasons_chart(reasons: list[dict[str, Any]]) -> dict[str, Any]:
+    """Describe the bars of the reasons, with their whole names and Spanish numbers."""
+    rows = [
+        {
+            "factor": reason["label"],
+            "contribution": float(reason["contribution"]),
+            "effect": "Sube el riesgo" if reason["contribution"] > 0 else "Baja el riesgo",
+        }
+        for reason in reasons
+    ]
+    effects = {"domain": ["Sube el riesgo", "Baja el riesgo"], "range": ["#f47230", "#257de0"]}
+    return {
+        "data": {"values": rows},
+        "mark": {"type": "bar", "tooltip": True},
+        "height": {"step": 34},
+        "encoding": {
+            "y": {
+                "field": "factor",
+                "type": "nominal",
+                "sort": None,
+                "title": None,
+                "axis": {"labelLimit": 420},
+            },
+            "x": {
+                "field": "contribution",
+                "type": "quantitative",
+                "title": "Contribución (log-odds)",
+            },
+            "color": {
+                "field": "effect",
+                "type": "nominal",
+                "title": None,
+                "scale": effects,
+                "legend": {"orient": "bottom"},
+            },
+        },
+        "config": {
+            "locale": {
+                "number": {
+                    "decimal": ",",
+                    "thousands": ".",
+                    "grouping": [3],
+                    "currency": ["", " USD"],
+                }
+            }
+        },
+    }
+
+
 def _show_reply(reply: dict[str, Any]) -> None:
     st.markdown(_safe(reply["answer"]))
     if reply["unverified_figures"]:
@@ -152,26 +201,8 @@ def transactions() -> None:
     columns[2].metric("Importe (USD)", _number(found["amount_usd"], 2))
     columns[3].metric("Etiqueta real", found["real_label"].capitalize())
     if found.get("reasons"):
-        reasons = pd.DataFrame(found["reasons"])
-        weight = reasons["contribution"].astype(float)
-        chart = pd.DataFrame(
-            {
-                "Factor": reasons["label"],
-                "Sube el riesgo": weight.clip(lower=0),
-                "Baja el riesgo": weight.clip(upper=0),
-            }
-        )
         st.subheader("Por qué el modelo le da ese riesgo")
-        st.bar_chart(
-            chart,
-            x="Factor",
-            y=["Sube el riesgo", "Baja el riesgo"],
-            color=["#f47230", "#257de0"],
-            horizontal=True,
-            sort=False,
-            x_label="",
-            y_label="Contribución (log-odds)",
-        )
+        st.vega_lite_chart(_reasons_chart(found["reasons"]), width="stretch")
     for note in found["notes"]:
         st.caption(note)
 
@@ -221,7 +252,8 @@ def simulation() -> None:
         }
     )
     st.subheader("Coste simulado (100 = no revisar nada)")
-    st.dataframe(costs, hide_index=True)
+    decimals = st.column_config.NumberColumn(format="localized")
+    st.dataframe(costs, hide_index=True, column_config=dict.fromkeys(costs.columns[1:], decimals))
 
 
 def main() -> None:

@@ -85,3 +85,17 @@ def test_the_api_may_be_stopped(monkeypatch: pytest.MonkeyPatch) -> None:
 
     assert not app.exception
     assert "bankguard serve" in app.error[0].value
+
+
+def test_the_reasons_keep_their_whole_names_and_their_order() -> None:
+    reasons = [
+        {"label": "Mismo dominio en los emails del comprador y del receptor", "contribution": -0.4},
+        {"label": "Importe", "contribution": 0.2},
+    ]
+
+    chart = interface._reasons_chart(reasons)
+
+    rows = chart["data"]["values"]
+    assert [row["factor"] for row in rows] == [reason["label"] for reason in reasons]
+    assert [row["effect"] for row in rows] == ["Baja el riesgo", "Sube el riesgo"]
+    assert chart["encoding"]["y"]["sort"] is None

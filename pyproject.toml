@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "bankguard-ai"
-version = "0.10.0"
+version = "1.0.0"
 description = "End-to-end banking fraud intelligence and analytics platform (educational simulation on public datasets)."
 readme = "README.md"
 # Single supported minor version: it is the one the lock file is validated on.
@@ -55,7 +55,10 @@ warehouse = [
     "psycopg[binary]>=3.3",
 ]
 # Phase 3: transformations fitted on the training partition and relevance measurements.
-features = ["scikit-learn>=1.10"]
+features = [
+    "joblib>=1.5",
+    "scikit-learn>=1.10",
+]
 # Phase 4: baseline models.
 models = [
     { include-group = "features" },

@@ -11,7 +11,7 @@ atrás. Es un despliegue local para una demostración, no una instalación banca
 |---|---|---|---|
 | `postgres` | Almacén analítico | Las contraseñas de sus tres usuarios | 200 a 250 MB |
 | `api` | Consultas, explicaciones y asistente | La contraseña de solo lectura, el token y la clave de Claude, si la hay | 240 a 390 MB |
-| `app` | Interfaz web | La dirección de la API y su token | Menos de 60 MB |
+| `app` | Interfaz web | La dirección de la API y su token | 60 a 230 MB |
 
 Los tres puertos solo se abren en `127.0.0.1`. El modelo y los datos no están dentro de las imágenes: se
 montan en modo lectura al arrancar.
@@ -34,6 +34,8 @@ cd bankguard
 uv sync --locked
 uv run bankguard init-env
 ```
+
+Clónalo en una carpeta corta, como `bankguard`. En Windows, una ruta muy larga da el error `Filename too long`.
 
 `init-env` crea `.env` con contraseñas y un token aleatorios. No lo subas a Git ni lo compartas.
 
@@ -174,6 +176,7 @@ omiten.
 |---|---|
 | `required variable BANKGUARD_API__TOKEN is missing` | `uv run bankguard init-env` añade lo que falte a `.env` |
 | El puerto 5433, 8000 u 8501 está ocupado | Los dos primeros se cambian en `.env`; el último, en `docker-compose.yml` |
+| Git responde `Filename too long` | `git config --global core.longpaths true` y repetir el `clone` |
 | La API responde 401 | Falta el token en la petición |
 | La API responde 503 | El almacén está vacío o parado: revisa sus registros |
 | `password authentication failed` | El volumen se creó con otras contraseñas: ver [configuración](configuration.md) |

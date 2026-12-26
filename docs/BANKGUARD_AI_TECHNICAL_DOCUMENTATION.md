@@ -2,9 +2,10 @@
 title: "BANKGUARD AI"
 subtitle: "Plataforma end-to-end de detección de fraude y análisis bancario"
 author: "rubensanle"
-version: "0.10.0"
-status: "FASE 9: MLOps y despliegue"
+version: "1.0.0"
+status: "Versión final"
 date: "26 de diciembre de 2026"
+kind: "Documentación técnica"
 disclaimer: "Proyecto educativo y de portfolio basado en datasets públicos. No es una solución bancaria certificada y no debe utilizarse para tomar decisiones sobre clientes reales."
 ---
 
@@ -33,13 +34,13 @@ De aquí se derivan tres ideas que guían todo el proyecto:
 
 ## Alcance y límites
 
-- Los datos son públicos, y uno de los datasets (PaySim) es sintético.
+- Los datos son públicos. Los resultados del proyecto salen de IEEE-CIS; otros dos datasets solo contrastan el método, y uno de ellos (PaySim) es sintético.
 - Los costes de revisión y de fraude son supuestos documentados: el dataset no los incluye.
 - No se afirma ningún ahorro real, porque no hay una operativa real que lo respalde.
 
 ## Cómo leer este documento
 
-Cada fase del proyecto añade un capítulo y conserva los anteriores. Las decisiones importantes tienen además un registro breve en `docs/adr/`. Al final hay un glosario con los términos técnicos.
+Cada fase del proyecto tiene un capítulo, que se escribió al terminarla. Con poco tiempo, basta con leer las conclusiones y la FASE 5. El caso de estudio, `CASE_STUDY.pdf`, resume el proyecto en dos páginas. Las decisiones importantes tienen además un registro breve en `docs/adr/`. Al final hay un glosario con los términos técnicos.
 
 # Objetivos
 
@@ -54,6 +55,7 @@ Cada fase del proyecto añade un capítulo y conserva los anteriores. Las decisi
 | Información útil para negocio | 7 | Dashboard y diccionario de KPIs |
 | Consultas en lenguaje natural | 8 | Evaluación de respuestas verificables |
 | Sistema reproducible | 9 | Instalación por una tercera persona |
+| Proyecto que se entiende y se defiende | 10 | Demo, caso de estudio y guion |
 
 ## Objetivos no funcionales
 
@@ -63,7 +65,7 @@ Cada fase del proyecto añade un capítulo y conserva los anteriores. Las decisi
 
 # Arquitectura
 
-Este capítulo describe la arquitectura. Con la FASE 9 existen todos los módulos.
+Este capítulo describe la arquitectura completa.
 
 ## Vista general
 
@@ -288,7 +290,7 @@ La cobertura indica que cada línea se ha ejecutado en algún test, no que el c�
 
 - Los grupos `data`, `ml`, `xai`, `api`, `app`, `monitoring`, `notebooks` y `warehouse` están resueltos, pero no instalados ni probados.
 - Solo se comprobó en Windows 11. Linux se validó en la FASE 9.
-- El proveedor del LLM se elegirá en la FASE 8.
+- El proveedor del LLM se eligió en la FASE 8.
 - El repositorio no tiene licencia; mientras no se añada una, no se concede permiso de reutilización.
 
 ## Conexión con las siguientes fases
@@ -494,7 +496,7 @@ Resultado: 71 tests superados, 0 fallidos, con una cobertura del 99 %. Ruff y my
 - La entidad es una hipótesis: puede unir a personas distintas o separar a una misma.
 - No se ha verificado cómo se asignaron las etiquetas ni el significado oficial de muchas variables.
 - El AUC por variable no detecta interacciones ni relaciones que suban y bajen.
-- El dataset de ULB, previsto como referencia independiente, no se ha descargado todavía. PaySim, opcional, tampoco.
+- El dataset de ULB y PaySim no estaban disponibles en esta fase. Se incorporaron en la FASE 10.
 
 ## Conexión con las siguientes fases
 
@@ -980,7 +982,7 @@ Es habitual «equilibrar» las clases antes de entrenar. Aquí se compararon dos
 | Pesos | 0,491 | 21,6 % | 6.248 | 21,7 % |
 | Submuestreo | 0,504 | 8,8 % | 1.691 | 52,2 % |
 
-**Equilibrar no mejora el orden; en casi todos los casos lo empeora.** Lo que hace es inflar las puntuaciones: con pesos, la media es del 21,6 % cuando el fraude real es del 3,4 %. Detecta más con el umbral de 0,5, pero eso mismo se consigue bajando el umbral del modelo original, sin estropear sus probabilidades.
+**Equilibrar no mejora el orden; en casi todos los casos lo empeora.** Lo que hace es inflar las puntuaciones: con pesos, la media es del 21,6 % cuando el fraude real es del 3,4 %. Detecta más con el umbral de 0,5, pero eso mismo se consigue bajando el umbral del modelo original, sin estropear sus probabilidades. **Esta conclusión depende de los datos:** con mucho menos fraude, LightGBM necesita además un ajuste de estabilidad (ver la FASE 10).
 
 El submuestreo sí tiene una utilidad: entrena en menos de la mitad del tiempo a cambio de una pérdida moderada. La FASE 5 puede aprovecharlo para explorar ajustes.
 
@@ -1030,7 +1032,7 @@ Resultado: 162 tests de Python superados, 0 fallidos, con una cobertura del 98 %
 - La capacidad de 100 alertas diarias es un supuesto.
 - Validación ya ha servido para comparar modelos, así que deja de ser del todo independiente. El periodo de prueba, por su parte, sí formó parte del análisis descriptivo de las FASES 1 y 2.
 - Las columnas del proveedor siguen siendo opacas: si alguna mirase al futuro, estos resultados serían optimistas.
-- El dataset ULB, previsto para contrastar el desbalanceo con otros datos, no está disponible todavía.
+- El efecto del desbalanceo se midió solo con estos datos. La FASE 10 lo contrasta con el dataset de ULB.
 
 ## Conexión con las siguientes fases
 
@@ -1109,7 +1111,7 @@ Sin calibrar, el modelo predice de media un 2,7 % en validación, cuando el frau
 
 ![Probabilidad predicha y fraude observado](figures/models/final_reliability.png)
 
-En la prueba, la media predicha es del 4,0 % y la real, del 3,7 %. Por eso un «30 %» se puede leer como «unas tres de cada diez son fraude».
+En la prueba, la media predicha es del 4,0 % y la real, del 3,7 %. Por eso un «30 %» se puede leer como «unas tres de cada diez son fraude». Hay una excepción: por encima del 90 %, el modelo predice más fraude del que ocurre. Se explica en la FASE 10.
 
 ## Resultado final
 
@@ -1700,12 +1702,12 @@ Con cada cambio, GitHub comprueba el estilo y los tipos, ejecuta los tests en Li
 ## Resultados
 
 - **Los contenedores funcionan con los datos reales.** Las respuestas de la API en Linux son idénticas a las de Windows en las 27 rutas comparadas, incluidas 20 explicaciones.
-- **Ocupan poca memoria:** entre 240 y 390 MB la API, según el uso, y menos de 60 MB la interfaz.
+- **Ocupan poca memoria:** entre 240 y 390 MB la API, según el uso, y entre 60 y 230 MB la interfaz.
 - **La vuelta atrás se ha probado:** los archivos restaurados son iguales a los originales.
 - **El PSI se ha comprobado** con un segundo cálculo independiente en ocho variables: coincide.
 - **Funciona en Linux.** En un contenedor preparado como el de la integración continua se superaron 363 tests. Otros 8 se omitieron porque necesitan los datos reales.
 - **Se instala desde cero.** Con las descargas ya hechas, preparar el entorno tarda medio minuto.
-- **Pendiente: la primera ejecución en GitHub.** Ocurrirá al subir los cambios, y eso lo hace el propietario del repositorio.
+- **La primera ejecución en GitHub encontró dos fallos,** que se corrigieron en la FASE 10.
 
 ## Calidad y tests
 
@@ -1743,7 +1745,7 @@ Además, se rompió a propósito el código nuevo en 19 puntos, para comprobar q
 
 ## Conexión con las siguientes fases
 
-La FASE 10 revisará el conjunto y preparará la presentación del proyecto.
+La FASE 10 revisa el conjunto y prepara la presentación del proyecto.
 
 ## Preguntas de entrevista
 
@@ -1757,23 +1759,133 @@ La FASE 10 revisará el conjunto y preparará la presentación del proyecto.
 
 **¿Es seguro para producción?** No. Faltan usuarios con permisos, cifrado, copias de seguridad y avisos. La guía de despliegue los enumera.
 
+# FASE 10: Presentación final
+
+## Qué construimos y por qué
+
+Un proyecto que solo entiende su autor no sirve para presentarlo. Esta fase revisa el conjunto como lo haría alguien de fuera y prepara lo que esa persona necesita: entenderlo en cinco minutos, verlo funcionar y poder discutirlo.
+
+## Qué se ha revisado
+
+| Revisión | Resultado |
+|----------------------|---------------------------------------------------------|
+| Código sin uso | Dos constantes eliminadas |
+| Funciones demasiado largas | La entrada de la línea de comandos y la creación de la API se dividen en partes. El contrato de la API es idéntico |
+| Dependencias | `joblib` se usaba sin declararlo. Ya figura en `pyproject.toml` |
+| Vulnerabilidades | Dos avisos sin corrección publicada, en LightGBM y Pillow. No afectan a este uso |
+| Secretos | Ninguno en los archivos ni en el historial de Git |
+| Interfaz | Los nombres largos de las razones salían cortados y se mezclaban puntos y comas decimales. Corregido |
+| Model Card | Faltaba decir que las probabilidades más altas están infladas |
+
+**Sobre las vulnerabilidades.** El aviso de LightGBM (CVE-2026-92786) requiere cargar un modelo manipulado; aquí solo se cargan los propios, y el que está en uso se compara con su huella. El de Pillow (CVE-2026-137940) afecta a `ImageMath`, que no se utiliza. Conviene repetir `uv audit` de vez en cuando y actualizar cuando haya versión corregida.
+
+## Lo que descubrió la primera ejecución en GitHub
+
+La integración continua se ejecutó por primera vez al subir la FASE 9. Dos trabajos pasaron y dos fallaron:
+
+| Fallo | Causa | Solución |
+|-------------------|-----------------------------|-----------------------------|
+| Windows no podía descargar el código | GitHub repite el nombre del repositorio en la ruta y se superan los 260 caracteres | Permitir rutas largas en Windows y en Git, y sacar de ahí el entorno virtual |
+| Un test fallaba en Linux | Dependía del orden: otro test dejaba cambiada la configuración de los registros | Cada test restaura los registros al terminar |
+
+El segundo existía desde antes, pero en local los tests se lanzaban por grupos para ir más rápido y nunca coincidían los dos en el mismo proceso. Ahora la comprobación final se hace también con todos juntos.
+
+## La probabilidad más alta no es una certeza
+
+Al preparar la Model Card definitiva se revisó la calibración por tramos, y no solo la media:
+
+| Tramo de la prueba | Predicho | Fraude real |
+|------------------------------|----------|-------------|
+| 249 operaciones con más riesgo | 99,6 % | 90,4 % |
+| 255 siguientes | 97,3 % | 85,5 % |
+| 1.090 operaciones de riesgo medio | 22,7 % | 22,5 % |
+
+El orden no cambia, así que las revisiones tampoco. Sí afecta a quien multiplique esa probabilidad por un importe. **No se ha corregido:** se ha visto en la prueba, y ajustar el modelo con ella haría que dejara de ser una prueba. Queda documentado para el próximo entrenamiento, con datos nuevos.
+
+## ¿Se repiten las conclusiones con otros datos?
+
+Dos datasets que no se mezclan con IEEE-CIS ni cambian el modelo final. Las preguntas y la forma de validar se fijaron antes de ver los resultados. El informe completo está en `docs/reports/benchmark.md`.
+
+**Credit Card Fraud Detection (ULB).** Son 284.807 pagos reales de dos días, con un 0,17 % de fraude: veinte veces menos que en IEEE-CIS. Se aprende del primer día y se juzga el segundo, con el mismo código y los mismos ajustes que en la FASE 4.
+
+| PR-AUC en el segundo día | Sin tratar | Pesos | Submuestreo |
+|------------------------------|-----------|-----------|-----------|
+| Regresión logística | 0,785 | 0,724 | 0,787 |
+| Random Forest | 0,779 | 0,791 | 0,797 |
+| LightGBM | 0,527 | 0,770 | 0,778 |
+| XGBoost | 0,735 | 0,758 | 0,753 |
+
+- **La exactitud engaña todavía más.** No avisar nunca acertaría el 99,8 % de las veces.
+- **«El modelo complejo gana» no se repite.** La regresión logística queda a la altura de los demás. Sus variables ya vienen transformadas y combinadas; en IEEE-CIS, no.
+- **LightGBM se hundía por un ajuste, no por el desbalanceo.** De partida permite hojas con un peso casi nulo, y con tan poco fraude se desestabiliza. Con el límite que XGBoost usa de serie sube a 0,773 sin equilibrar nada, y equilibrar deja de aportar. Esto se investigó después de ver el resultado: lo explica, pero no lo confirma con datos nuevos.
+- **Repartir al azar puede dar cifras mejores de lo real.** Le ocurre a Random Forest y a XGBoost, que pasaría de 0,735 a 0,856. La regresión no cambia y LightGBM es inestable de las dos formas. La validación temporal evita ese optimismo.
+
+**PaySim.** Es sintético, y por eso no se entrena nada con él. Fraude y simulador se confunden: vaciar la cuenta de origen marca 8.034 operaciones, todas fraude, y encuentra el 97,8 % del total. Los fraudes diarios casi no varían, haya 574.255 operaciones o 272. Un modelo sacaría cifras casi perfectas que no significarían nada.
+
+**Qué cambia en el proyecto.** El modelo final, nada: es XGBoost, tiene ese límite y se entrenó con un 3,5 % de fraude. Cambia lo que se puede afirmar: «equilibrar no ayuda» era una conclusión sobre estos datos, no una regla.
+
+## Materiales
+
+| Material | Para quién |
+|-------------------------------|------------------------------------------------|
+| `README.md` | Quien llega al repositorio |
+| `docs/CASE_STUDY.pdf` | Responsables de contratación y de negocio: dos páginas |
+| `docs/demo/bankguard-demo.mp4` | Quien quiere verlo sin instalarlo |
+| `docs/guides/demo.md` | Quien lo presenta en directo |
+| `docs/guides/interview.md` | Quien lo defiende en una entrevista |
+| `docs/MODEL_CARD.md` | Quien tiene que aprobar o usar el modelo |
+
+![El simulador de alertas, con 200 revisiones al día](figures/app/simulation.png)
+
+El vídeo muestra la interfaz en uso, con los datos y el modelo reales. Se grabó con un navegador controlado por un programa. Los textos añadidos son subtítulos.
+
+## Calidad y tests
+
+| Qué se prueba | Cómo |
+|----------------------------------|---------------------------------------------|
+| Que la presentación no exagera | Un test compara las cifras del README, el caso de estudio, la demo, el guion y la Model Card con los resultados |
+| Que la demo enseña lo que dice | Las tres operaciones y su probabilidad salen del informe de explicaciones |
+| Que el contraste es correcto | La marca de PaySim se cuenta a mano. En ULB, alterar el segundo día no cambia el modelo |
+| Que ningún comando queda sin acción | Se comparan los comandos ofrecidos con los programados |
+| Que las razones se leen enteras | Se comprueba la descripción del gráfico |
+
+La batería completa tiene 392 tests y todos pasan. La cobertura es del 95 %.
+
+## Limitaciones
+
+- La corrección para Windows se ha comprobado aquí con una ruta igual de larga: la descarga funciona. El resto depende de un ajuste del sistema que en este equipo no está activado, así que falta verlo en GitHub.
+- El vídeo no tiene voz.
+- Las respuestas del asistente con un modelo de lenguaje real siguen sin evaluar.
+- El contraste con ULB se apoya en 201 fraudes de un solo día. Pone a prueba el método, no el modelo final, que no se puede aplicar a otros datos.
+- El repositorio sigue sin licencia: nadie más puede reutilizar el código hasta que su propietario elija una.
+
+## Preguntas de entrevista
+
+**¿Qué aprendiste al final que no sabías al principio?** Que la media puede ocultar un error. La calibración global era buena y, en el tramo más alto, el modelo se pasaba de seguro en nueve puntos.
+
+**¿Por qué no lo corregiste, si lo viste?** Porque lo vi con la prueba. Usarla para mejorar el modelo la convierte en datos de entrenamiento, y me quedaría sin una medida honesta.
+
+**¿Para qué sirve la integración continua si ya probabas en tu equipo?** Para lo que no se me ocurrió probar. Falló dos veces en su primera ejecución, y las dos por suposiciones sobre mi propio equipo.
+
+**¿Hay que equilibrar las clases?** Depende, y lo comprobé con dos datasets. En IEEE-CIS empeoraba casi siempre. En el de ULB arreglaba LightGBM, pero la causa era otra: un ajuste de partida inestable con tan poco fraude. Al corregirlo, equilibrar dejaba de aportar.
+
+**¿Por qué no usaste PaySim?** Porque es sintético y se nota: una sola condición encuentra el 97,8 % de los fraudes sin una falsa alarma. Un modelo aprendería el simulador, no el fraude.
+
+**¿Qué harías con un mes más?** Evaluar el asistente con un modelo real, conseguir datos de otra entidad con las mismas variables y reservar un nuevo periodo para corregir la calibración.
+
 # Conclusiones
 
-El proyecto se instala con un comando, valida sus datos y genera su documentación. La FASE 1 confirma que IEEE-CIS es adecuado: hay volumen, fraude suficiente y señal.
+El proyecto responde a una pregunta concreta: qué operaciones revisar cuando no se pueden revisar todas.
 
-También fija las condiciones de lo que sigue: validación temporal, ninguna variable basada en etiquetas recientes y evaluación en casos y en dinero. La FASE 2 añade un almacén analítico que se reconstruye con dos comandos y una referencia que superar: cuatro reglas que detectan el 56,80 % de los fraudes con una precisión del 8,19 %.
+**Qué se ha conseguido.** Con 100 revisiones diarias, el modelo detecta el 53,6 % de los fraudes en semanas que no había visto. Unas reglas sencillas detectan el 60,6 %, pero generan 715 alertas al día. Con esas mismas alertas, el modelo llega al 89,1 %. Cada predicción se puede explicar, y las mismas cifras llegan al panel, a la API y al asistente.
 
-La FASE 3 resuelve la duda que quedaba abierta: el cliente aproximado permite construir variables de comportamiento útiles sin *leakage*. Con datos básicos elevan la PR-AUC de 0,224 a 0,311, aunque no superan a las que ya calcula el proveedor.
+**Qué lo hace creíble.** Las variables solo miran al pasado y un test lo comprueba. El modelo se eligió antes de abrir la prueba, con una regla escrita. Se publican los errores, los intervalos y lo que no se puede saber.
 
-La FASE 4 confirma que un modelo aprende algo útil. LightGBM, sin optimizar, detecta la mitad de los fraudes con 100 revisiones diarias y supera con claridad a las reglas. También muestra dónde falla: en las operaciones sin datos del dispositivo, donde ningún algoritmo de los probados encuentra señal suficiente.
+**Qué impide usarlo en un banco.** El 74,4 % del peso del modelo procede de variables sin significado público. Los costes son supuestos. El modelo solo se ha probado con datos de una empresa y de seis meses. Falta una validación independiente.
 
-La FASE 5 elige XGBoost y lo examina una sola vez: PR-AUC de 0,575 en semanas nuevas y el 53,6 % de los fraudes con 100 revisiones diarias. La mejora sobre el modelo sin optimizar existe, pero es moderada.
+**Qué queda por saber.** Si estas conclusiones valen para otra entidad, si el modelo sigue acertando con los datos nuevos y cómo responde el asistente con un modelo de lenguaje real.
 
-La FASE 6 permite explicar cada predicción y deja claro el límite principal: el 74,4 % del peso del modelo procede de variables sin significado público. La FASE 7 lleva los resultados a negocio, con las mismas cifras que los informes técnicos. La FASE 8 permite preguntar por ellos sin que el modelo de lenguaje toque la base de datos.
-
-La FASE 9 hace que otra persona pueda desplegarlo, cambiar de modelo y vigilarlo. También muestra un límite habitual en banca: los datos han cambiado, las predicciones no, y sin etiquetas no se puede saber si el modelo sigue acertando igual.
-
-Quedan tres incertidumbres: qué significan las variables del proveedor, si estas conclusiones valen para otra entidad y cómo responde el asistente con un modelo de lenguaje real, que está pendiente de medir.
+La lección principal no es técnica. En fraude, un resultado demasiado bueno suele esconder un error, y decir «no se puede saber» a tiempo vale más que una cifra que nadie puede defender.
 
 # Glosario técnico
 
@@ -1856,5 +1968,7 @@ Quedan tres incertidumbres: qué significan las variables del proveedor, si esta
 - Seguridad de GitHub Actions: <https://docs.github.com/en/actions/reference/security/secure-use>
 - Reglamento (UE) 2024/1689, de inteligencia artificial: <https://eur-lex.europa.eu/eli/reg/2024/1689/oj>
 - SR 26-2, guía de riesgo de modelo: <https://www.federalreserve.gov/supervisionreg/srletters/sr2602.htm>
+- Aviso de seguridad de LightGBM: <https://nvd.nist.gov/vuln/detail/CVE-2026-92786>
+- Aviso de seguridad de Pillow: <https://nvd.nist.gov/vuln/detail/CVE-2026-137940>
 - Documentación de Typst: <https://typst.app/docs/>
 - Conventional Commits: <https://www.conventionalcommits.org/>

@@ -61,7 +61,15 @@ jobs:
     name: Unit tests on Windows
     runs-on: windows-2025
     timeout-minutes: 30
+    env:
+      UV_PROJECT_ENVIRONMENT: C:\venvs\bankguard
     steps:
+      # GitHub repeats the name of the repository in the path, which exceeds the 260 characters of
+      # Windows. For the same reason the environment is outside of it.
+      - name: Allow long paths in Windows and in Git
+        run: |
+          Set-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem LongPathsEnabled 1
+          git config --system core.longpaths true
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

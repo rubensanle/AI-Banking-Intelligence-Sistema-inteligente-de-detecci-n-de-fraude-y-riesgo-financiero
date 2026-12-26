@@ -109,3 +109,42 @@ IEEE_CIS = Dataset(
         Table("test_identity", _typed(_IDENTITY), 141_907),
     ),
 )
+
+# The two datasets below never mix with the main one: their columns mean other things.
+CREDIT_CARD = Dataset(
+    name="credit-card-fraud",
+    tables=(
+        Table(
+            "creditcard",
+            {
+                "Time": "BIGINT",
+                **dict.fromkeys([*_numbered("V", 28), "Amount"], "DOUBLE"),
+                "Class": "BIGINT",
+            },
+            284_807,
+        ),
+    ),
+)
+# Synthetic: a simulator wrote every row.
+PAYSIM = Dataset(
+    name="paysim",
+    tables=(
+        Table(
+            "PS_20174392719_1491204439457_log",
+            {
+                "step": "BIGINT",
+                "type": "VARCHAR",
+                "amount": "DOUBLE",
+                "nameOrig": "VARCHAR",
+                "oldbalanceOrg": "DOUBLE",
+                "newbalanceOrig": "DOUBLE",
+                "nameDest": "VARCHAR",
+                "oldbalanceDest": "DOUBLE",
+                "newbalanceDest": "DOUBLE",
+                "isFraud": "BIGINT",
+                "isFlaggedFraud": "BIGINT",
+            },
+            6_362_620,
+        ),
+    ),
+)

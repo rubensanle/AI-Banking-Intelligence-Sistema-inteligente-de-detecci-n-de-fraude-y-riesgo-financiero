@@ -1,4 +1,4 @@
-"""Semantic contracts of the IEEE-CIS tables.
+"""Semantic contracts of the tables.
 
 Types and column names are enforced while reading the CSV files. These contracts
 cover meaning: keys, domains and ranges. They only include rules whose violation
@@ -42,13 +42,31 @@ _IDENTITY_COLUMNS = {
     "DeviceType": _category(["desktop", "mobile"]),
 }
 
+_LABEL = pa.Column("int64", pa.Check.isin([0, 1]))
+
 CONTRACTS: dict[str, pa.DataFrameSchema] = {
-    "train_transaction": pa.DataFrameSchema(
-        {**_TRANSACTION_COLUMNS, "isFraud": pa.Column("int64", pa.Check.isin([0, 1]))}
-    ),
+    "train_transaction": pa.DataFrameSchema({**_TRANSACTION_COLUMNS, "isFraud": _LABEL}),
     "test_transaction": pa.DataFrameSchema(_TRANSACTION_COLUMNS),
     "train_identity": pa.DataFrameSchema(_IDENTITY_COLUMNS),
     "test_identity": pa.DataFrameSchema(_IDENTITY_COLUMNS),
+    "creditcard": pa.DataFrameSchema(
+        {
+            "Time": pa.Column("int64", pa.Check.ge(0)),
+            "Amount": pa.Column("float64", pa.Check.ge(0)),
+            "Class": _LABEL,
+        }
+    ),
+    "PS_20174392719_1491204439457_log": pa.DataFrameSchema(
+        {
+            "step": pa.Column("int64", pa.Check.ge(1)),
+            "type": _category(
+                ["CASH_IN", "CASH_OUT", "DEBIT", "PAYMENT", "TRANSFER"], nullable=False
+            ),
+            "amount": pa.Column("float64", pa.Check.ge(0)),
+            "oldbalanceOrg": pa.Column("float64", pa.Check.ge(0)),
+            "isFraud": _LABEL,
+        }
+    ),
 }
 
 

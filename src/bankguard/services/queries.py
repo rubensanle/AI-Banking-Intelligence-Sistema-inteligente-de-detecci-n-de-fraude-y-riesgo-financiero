@@ -28,7 +28,6 @@ Segment = Literal[
     "amount",
     "week",
 ]
-Period = Literal["test", "validation", "period_3", "period_2"]
 Status = Literal["any", "Pendiente", "En revisión", "Fraude confirmado", "Descartada"]
 SEGMENTS: tuple[Segment, ...] = get_args(Segment)
 

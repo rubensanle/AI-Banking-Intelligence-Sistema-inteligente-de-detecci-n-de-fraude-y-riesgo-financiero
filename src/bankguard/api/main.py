@@ -132,43 +132,8 @@ def _path(request: Request) -> str:
     return quote(request.url.path)
 
 
-def create_app(settings: Settings, client: Any = None) -> FastAPI:  # noqa: ANN401
-    """Build the API.
-
-    Raises:
-        ConfigurationError: If it would listen beyond this computer without a token.
-    """
-    if settings.api.token is None and not _is_local(settings.api.host):
-        raise ConfigurationError(
-            f"BANKGUARD_API__TOKEN is required to listen on {settings.api.host}"
-        )
-    services = Services(settings)
-    conversations = Conversations()
-    limit = RateLimit(settings.api.questions_per_minute)
-    trace = TraceLog(settings.artifacts_dir / "assistant" / "traces")
-    try:
-        assistant = Assistant(settings.assistant, services, trace, client)
-    except AssistantError:
-        assistant = None  # The rest of the API works without it.
-
-    # Declared as a scheme so that the page of the documentation can ask for the token.
-    bearer = HTTPBearer(auto_error=False)
-
-    def authorised(
-        given: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
-    ) -> None:
-        if settings.api.token is None:
-            return
-        expected = settings.api.token.get_secret_value()
-        received = given.credentials if given else ""
-        if not secrets.compare_digest(received.encode(), expected.encode()):
-            raise HTTPException(401, "Missing or wrong token", {"WWW-Authenticate": "Bearer"})
-
-    app = FastAPI(
-        title="BANKGUARD",
-        summary="Demostración educativa con datos públicos. No toma decisiones sobre operaciones.",
-        dependencies=[Depends(authorised)],
-    )
+def _add_logging(app: FastAPI) -> None:
+    """Log every request with an identifier, and answer the expected errors."""
 
     @app.middleware("http")
     async def log_request(
@@ -214,10 +179,9 @@ def create_app(settings: Settings, client: Any = None) -> FastAPI:  # noqa: ANN4
         )
         return JSONResponse({"detail": "The service is not available now"}, 503)
 
-    @app.get("/health")
-    def health() -> dict[str, str]:
-        """Say that the API is running, without checking the database."""
-        return {"status": "ok"}
+
+def _add_queries(app: FastAPI, services: Services) -> None:
+    """Add the routes that read the warehouse and the model."""
 
     @app.get("/overview")
     def overview() -> dict[str, Any]:
@@ -265,6 +229,11 @@ def create_app(settings: Settings, client: Any = None) -> FastAPI:  # noqa: ANN4
         """Say what would have happened with another number of reviews. It changes nothing."""
         return services.queries.simulate(daily_reviews=daily_reviews)
 
+
+def _add_assistant(app: FastAPI, assistant: Assistant | None, limit: RateLimit) -> None:
+    """Add the routes of the assistant. Without credentials it answers that it is not available."""
+    conversations = Conversations()
+
     @app.get("/assistant/tools")
     def tools() -> list[dict[str, str]]:
         """Return everything that the assistant is allowed to do."""
@@ -308,4 +277,49 @@ def create_app(settings: Settings, client: Any = None) -> FastAPI:  # noqa: ANN4
             trace=reply.identifier,
         )
 
+
+def create_app(settings: Settings, client: Any = None) -> FastAPI:  # noqa: ANN401
+    """Build the API.
+
+    Raises:
+        ConfigurationError: If it would listen beyond this computer without a token.
+    """
+    if settings.api.token is None and not _is_local(settings.api.host):
+        raise ConfigurationError(
+            f"BANKGUARD_API__TOKEN is required to listen on {settings.api.host}"
+        )
+    services = Services(settings)
+    trace = TraceLog(settings.artifacts_dir / "assistant" / "traces")
+    try:
+        assistant = Assistant(settings.assistant, services, trace, client)
+    except AssistantError:
+        assistant = None  # The rest of the API works without it.
+
+    # Declared as a scheme so that the page of the documentation can ask for the token.
+    bearer = HTTPBearer(auto_error=False)
+
+    def authorised(
+        given: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+    ) -> None:
+        if settings.api.token is None:
+            return
+        expected = settings.api.token.get_secret_value()
+        received = given.credentials if given else ""
+        if not secrets.compare_digest(received.encode(), expected.encode()):
+            raise HTTPException(401, "Missing or wrong token", {"WWW-Authenticate": "Bearer"})
+
+    app = FastAPI(
+        title="BANKGUARD",
+        summary="Demostración educativa con datos públicos. No toma decisiones sobre operaciones.",
+        dependencies=[Depends(authorised)],
+    )
+    _add_logging(app)
+
+    @app.get("/health")
+    def health() -> dict[str, str]:
+        """Say that the API is running, without checking the database."""
+        return {"status": "ok"}
+
+    _add_queries(app, services)
+    _add_assistant(app, assistant, RateLimit(settings.api.questions_per_minute))
     return app

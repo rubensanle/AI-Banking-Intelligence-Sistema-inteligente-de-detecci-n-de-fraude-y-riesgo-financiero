@@ -2,22 +2,10 @@
 
 import json
 import logging
-from collections.abc import Iterator
 
 import pytest
 
 from bankguard.core.logging import configure_logging
-
-
-@pytest.fixture(autouse=True)
-def restore_logging() -> Iterator[None]:
-    """Undo the global changes made by ``configure_logging``."""
-    root, package = logging.getLogger(), logging.getLogger("bankguard")
-    handlers, root_level, package_level = root.handlers[:], root.level, package.level
-    yield
-    root.handlers[:] = handlers
-    root.setLevel(root_level)
-    package.setLevel(package_level)
 
 
 def test_json_records_are_parseable_and_keep_extra_fields(

@@ -17,7 +17,6 @@ from bankguard.models.validation import FOLDS
 TOP_FEATURES = 20
 TOP_REASONS = 5
 TOP_GROUPS = 3
-VARIANTS = ("seed", "earlier")
 
 
 def retrained(

@@ -7,7 +7,7 @@ import os
 import platform
 import subprocess
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 from bankguard import __version__
 from bankguard.core.config import Settings, find_project_root, get_settings
@@ -103,6 +103,14 @@ def train_baselines(settings: Settings, *, force: bool) -> None:
 def baseline_report(settings: Settings) -> None:
     """Evaluate the reference models and regenerate their report and figures."""
     from bankguard.eda.baseline_report import build_report
+
+    for path in build_report(settings):
+        print(path.relative_to(settings.project_root))
+
+
+def benchmark(settings: Settings) -> None:
+    """Repeat the comparison of the reference models with independent data."""
+    from bankguard.eda.benchmark_report import build_report
 
     for path in build_report(settings):
         print(path.relative_to(settings.project_root))
@@ -345,8 +353,8 @@ def warehouse_report(settings: Settings) -> None:
         print(path.relative_to(settings.project_root))
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    """Run the command line interface and return the process exit code."""
+def _parser() -> argparse.ArgumentParser:
+    """Describe the commands and their options."""
     parser = argparse.ArgumentParser(prog="bankguard", description="BANKGUARD AI")
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -360,6 +368,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     train_parser = commands.add_parser("train-baselines", help="train the reference models")
     train_parser.add_argument("--force", action="store_true", help="train again without changes")
     commands.add_parser("baseline-report", help="evaluate and document the reference models")
+    commands.add_parser("benchmark", help="contrast the method with two other datasets")
     tune_parser = commands.add_parser("tune", help="search the settings of the boosted trees")
     tune_parser.add_argument("--trials", type=int, help="settings to try with each model")
     candidates_parser = commands.add_parser(
@@ -395,8 +404,42 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--live", action="store_true", help="also ask the language model (it costs money)"
     )
     commands.add_parser("warehouse-report", help="run the documented queries")
-    arguments = parser.parse_args(argv)
+    return parser
 
+
+# What each command does. The value that it returns, if any, is the exit code.
+ACTIONS: dict[str, Callable[[Settings, argparse.Namespace], int | None]] = {
+    "check": lambda settings, _: check(settings),
+    "ingest": lambda settings, given: ingest_data(settings, force=given.force),
+    "eda-report": lambda settings, _: eda_report(settings),
+    "features": lambda settings, given: build_features(settings, force=given.force),
+    "feature-report": lambda settings, _: feature_report(settings),
+    "train-baselines": lambda settings, given: train_baselines(settings, force=given.force),
+    "baseline-report": lambda settings, _: baseline_report(settings),
+    "benchmark": lambda settings, _: benchmark(settings),
+    "tune": lambda settings, given: tune_models(settings, trials=given.trials),
+    "train-candidates": lambda settings, given: train_candidates(settings, force=given.force),
+    "selection-report": lambda settings, _: selection_report(settings),
+    "train-final": lambda settings, _: train_final(settings),
+    "explain-report": lambda settings, _: explain_report(settings),
+    "register-model": lambda settings, _: register_model(settings),
+    "models": lambda settings, _: list_models(settings),
+    "activate-model": lambda settings, given: activate_model(settings, given.number),
+    "monitor": lambda settings, given: monitor(settings, fail_on=given.fail_on),
+    "load": lambda settings, given: load_warehouse(settings, force=given.force),
+    "publish": lambda settings, _: publish_model(settings),
+    "transform": lambda settings, given: transform_warehouse(settings, given.dbt_arguments),
+    "dashboard": lambda settings, _: build_dashboard(settings),
+    "serve": lambda settings, _: serve(settings),
+    "app": lambda settings, _: run_app(settings),
+    "evaluate-assistant": lambda settings, given: evaluate_assistant(settings, live=given.live),
+    "warehouse-report": lambda settings, _: warehouse_report(settings),
+}
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run the command line interface and return the process exit code."""
+    arguments = _parser().parse_args(argv)
     try:
         if arguments.command == "init-env":
             init_env()  # Before reading the settings: it creates one of their files.
@@ -404,55 +447,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         settings = get_settings()
         configure_logging(settings.log_level, settings.log_format)
         logger.debug("Configuration loaded from %s", settings.project_root)
-        if arguments.command == "check":
-            check(settings)
-        elif arguments.command == "ingest":
-            ingest_data(settings, force=arguments.force)
-        elif arguments.command == "eda-report":
-            eda_report(settings)
-        elif arguments.command == "features":
-            build_features(settings, force=arguments.force)
-        elif arguments.command == "feature-report":
-            feature_report(settings)
-        elif arguments.command == "train-baselines":
-            train_baselines(settings, force=arguments.force)
-        elif arguments.command == "baseline-report":
-            baseline_report(settings)
-        elif arguments.command == "tune":
-            tune_models(settings, trials=arguments.trials)
-        elif arguments.command == "train-candidates":
-            train_candidates(settings, force=arguments.force)
-        elif arguments.command == "selection-report":
-            selection_report(settings)
-        elif arguments.command == "train-final":
-            train_final(settings)
-        elif arguments.command == "explain-report":
-            explain_report(settings)
-        elif arguments.command == "register-model":
-            register_model(settings)
-        elif arguments.command == "models":
-            list_models(settings)
-        elif arguments.command == "activate-model":
-            activate_model(settings, arguments.number)
-        elif arguments.command == "monitor":
-            return monitor(settings, fail_on=arguments.fail_on)
-        elif arguments.command == "load":
-            load_warehouse(settings, force=arguments.force)
-        elif arguments.command == "publish":
-            publish_model(settings)
-        elif arguments.command == "transform":
-            transform_warehouse(settings, arguments.dbt_arguments)
-        elif arguments.command == "dashboard":
-            build_dashboard(settings)
-        elif arguments.command == "serve":
-            serve(settings)
-        elif arguments.command == "app":
-            run_app(settings)
-        elif arguments.command == "evaluate-assistant":
-            evaluate_assistant(settings, live=arguments.live)
-        else:
-            warehouse_report(settings)
+        return ACTIONS[arguments.command](settings, arguments) or 0
     except BankGuardError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
-    return 0

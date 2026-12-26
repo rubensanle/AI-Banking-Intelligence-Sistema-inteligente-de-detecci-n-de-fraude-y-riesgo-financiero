@@ -1,5 +1,6 @@
 """Fixtures shared by the whole test suite."""
 
+import logging
 import os
 import shutil
 from collections.abc import Iterator
@@ -27,6 +28,17 @@ def isolated_configuration(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()
+
+
+@pytest.fixture(autouse=True)
+def isolated_logging() -> Iterator[None]:
+    """Undo what the commands configure: the next test must not depend on the previous one."""
+    root, package = logging.getLogger(), logging.getLogger("bankguard")
+    handlers, level = root.handlers[:], root.level
+    yield
+    root.handlers[:] = handlers
+    root.setLevel(level)
+    package.setLevel(logging.NOTSET)
 
 
 @pytest.fixture

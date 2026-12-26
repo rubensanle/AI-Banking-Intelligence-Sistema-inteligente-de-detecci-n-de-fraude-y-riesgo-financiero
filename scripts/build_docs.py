@@ -1,4 +1,4 @@
-"""Build the technical PDF from its Markdown source.
+"""Build the PDF documents from their Markdown sources.
 
 Usage:
     uv run python scripts/build_docs.py              # Markdown -> PDF
@@ -21,6 +21,7 @@ from pypdf.errors import PyPdfError
 
 DOCS_DIR = Path(__file__).resolve().parents[1] / "docs"
 SOURCE = DOCS_DIR / "BANKGUARD_AI_TECHNICAL_DOCUMENTATION.md"
+SOURCES = (SOURCE, DOCS_DIR / "CASE_STUDY.md")
 TEMPLATE = DOCS_DIR / "pdf" / "template.typ"
 MERMAID_CLI = "@mermaid-js/mermaid-cli@12.2.0"
 
@@ -125,17 +126,18 @@ def build(source: Path = SOURCE, template: Path = TEMPLATE) -> tuple[Path, int]:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the command and return the process exit code."""
-    parser = argparse.ArgumentParser(description="Build the technical PDF")
+    parser = argparse.ArgumentParser(description="Build the PDF documents")
     parser.add_argument("--diagrams", action="store_true", help="re-export the Mermaid diagrams")
     arguments = parser.parse_args(argv)
     try:
         if arguments.diagrams:
             export_diagrams(DOCS_DIR / "diagrams")
-        target, pages = build()
+        built = [build(source) for source in SOURCES]
     except DocumentationError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
-    print(f"{target} ({pages} pages, verified)")
+    for target, pages in built:
+        print(f"{target} ({pages} pages, verified)")
     return 0
 
 

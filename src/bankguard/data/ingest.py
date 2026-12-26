@@ -17,7 +17,7 @@ from typing import Any
 import duckdb
 
 from bankguard.core.exceptions import DataError
-from bankguard.data.catalog import Dataset, Table, normalise_column
+from bankguard.data.catalog import IEEE_CIS, Dataset, Table, normalise_column
 from bankguard.data.contracts import CONTRACTS, validate
 
 logger = logging.getLogger(__name__)
@@ -84,7 +84,8 @@ def ingest(dataset: Dataset, raw_dir: Path, output_dir: Path, *, force: bool = F
                 "rows": rows,
                 "columns": len(table.columns),
             }
-        _check_relations(connection, staging)
+        if dataset.name == IEEE_CIS.name:  # The only one with more than one table.
+            _check_relations(connection, staging)
         for table in dataset.tables:
             (staging / f"{table.name}.parquet").replace(output_dir / f"{table.name}.parquet")
 
@@ -148,8 +149,8 @@ def _convert(
 
 
 def _check_relations(connection: duckdb.DuckDBPyConnection, directory: Path) -> None:
-    """Check the rules that involve more than one table."""
-    paths = {name: quote_path(directory / f"{name}.parquet") for name in CONTRACTS}
+    """Check the rules of IEEE-CIS that involve more than one table."""
+    paths = {t.name: quote_path(directory / f"{t.name}.parquet") for t in IEEE_CIS.tables}
     train, test = paths["train_transaction"], paths["test_transaction"]
     rules = {
         f"{split}: identity rows without a transaction": (

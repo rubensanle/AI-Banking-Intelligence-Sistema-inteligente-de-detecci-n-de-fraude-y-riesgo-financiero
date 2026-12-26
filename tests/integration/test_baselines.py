@@ -105,7 +105,6 @@ def test_documentation_quotes_the_current_findings() -> None:
     facts = json.loads((REPOSITORY / "docs/reports/baseline_findings.json").read_text("utf-8"))
     text = (REPOSITORY / "docs/BANKGUARD_AI_TECHNICAL_DOCUMENTATION.md").read_text("utf-8")
     chapter = text[text.index("\n# FASE 4") : text.index("\n# FASE 5")]
-    readme = (REPOSITORY / "README.md").read_text("utf-8")
     models, decided, studied = facts["models"], facts["decisions"], facts["errors"]
     rules_cell, equal = decided["rules"], decided["as_many_as_rules"]["lightgbm"]
     segment = {row["segment"]: row for rows in studied["segments"].values() for row in rows}
@@ -154,8 +153,6 @@ def test_documentation_quotes_the_current_findings() -> None:
 
     assert [text for text in quoted if text not in chapter] == []
     assert studied["model"] == "lightgbm"
-    for value in (decided["capacity"]["lightgbm"]["100"], equal, rules_cell):
-        assert percent(value["recall"]) in readme
 
 
 def test_rules_use_the_thresholds_of_the_warehouse() -> None:

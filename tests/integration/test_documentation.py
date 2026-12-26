@@ -212,8 +212,131 @@ def test_the_chapter_of_monitoring_is_current() -> None:
     assert "Seis días de este periodo" in chapter(9)
     assert {block["performance"]["level"] for block in new} == {"unknown"}
     assert {block["prediction"]["level"] for block in new} == {"normal"}
-    assert f"con {unlabelled} operaciones posteriores" in read("README.md")
 
 
 def test_the_monitored_model_is_the_published_one() -> None:
     assert findings("monitoring")["model_sha256"] == findings("final")["model_sha256"]
+
+
+def test_the_presentation_quotes_the_current_results() -> None:
+    final, explained, monitored = findings("final"), findings("explain"), findings("monitoring")
+    test, rules, alerts = final["test"], final["rules"], explained["alerts"]
+    capacity = {row["capacity"]: row for row in final["capacities"]}
+    without_review = final["policies"]["base"]["policies"]["rules"]["cost"]["without_review"]
+    costs = {
+        daily: percent(row["cost"]["base"] / without_review) for daily, row in capacity.items()
+    }
+    weak = next(row for row in explained["fairness"]["Producto"]["groups"] if row["group"] == "W")
+    top = test["reliability"][-1]
+    unlabelled = number(sum(block["transactions"] for block in monitored["blocks"][1:]))
+    found, right = percent(alerts["recall"]), percent(alerts["precision"])
+    missed, opaque = percent(1 - alerts["recall"]), percent(explained["opaque_share"])
+    by_rules = percent(rules["recall"])
+    as_many = percent(final["as_many_as_rules"]["recall"])
+    predicted, observed = percent(top["predicted"]), percent(top["observed"])
+    rows = [
+        f"| {percent(rules['precision'])} | **{right}** |",
+        f"| **{by_rules}** | {found} |",
+        f"| {relative(final, 'rules')} | **{costs[100]}** |",
+    ]
+    expected = {
+        "README.md": [
+            *rows,
+            f"{number(test['transactions'])} operaciones y {number(test['frauds'])} fraudes",
+            f"detecta el {as_many}",
+            f"PR-AUC es de {number(test['pr_auc'], 3)}",
+            f"El {opaque} del peso",
+            f"Se escapa el {missed}",
+            unlabelled,
+        ],
+        "docs/CASE_STUDY.md": [
+            *(row.replace("**", "") for row in rows),
+            f"detecta el {as_many}",
+            f"del {costs[100]} al {costs[200]}",
+            f"Se escapa el {missed}",
+            f"El {opaque} del peso",
+            f"({percent(weak['recall'])} de sus fraudes)",
+            unlabelled,
+        ],
+        "docs/guides/demo.md": [
+            f"el {percent(capacity[200]['recall'])} de los fraudes, en lugar del {found}",
+            f"del {right} al {percent(capacity[200]['precision'])}",
+            f"con el {missed} de los fraudes",
+            f"el {opaque} del peso",
+        ],
+        "docs/guides/interview.md": [
+            f"encuentra el {found}",
+            f"llegar al {by_rules}",
+            f"El {opaque} del peso",
+            f"entre {number(test['low'], 3)} y {number(test['high'], 3)}",
+            f"| {number(test['roc_auc'], 3)} |",
+            f"| {found} y {right} |",
+            f"| {as_many} frente a {by_rules} |",
+            f"| {predicted} y {observed} |",
+        ],
+        "docs/MODEL_CARD.md": [
+            f"un {predicted}, el fraude real es del {observed}",
+        ],
+    }
+    wrong = [
+        f"{path}: {text}"
+        for path, texts in expected.items()
+        for text in texts
+        if text not in " ".join(read(path).replace("\n>", "\n").split())
+    ]
+
+    assert wrong == []
+
+
+def test_the_demo_shows_the_published_examples() -> None:
+    demo, report = (
+        read("docs/guides/demo.md"),
+        " ".join(read("docs/reports/explainability.md").split()),
+    )
+    examples = re.findall(r"\| `(\d+)` \| ([\d,]+ %) \|", demo)
+
+    assert len(examples) == 3
+    for identifier, probability in examples:
+        assert re.search(
+            rf"Operación {identifier}, de [\d,.]+ USD\. Probabilidad: {probability}", report
+        )
+
+
+def test_the_contrast_with_other_data_is_current() -> None:
+    facts = findings("benchmark")
+    card, paysim, models = facts["credit_card"], facts["paysim"], facts["models"]
+    guarded, boosted = facts["lightgbm_without_light_leaves"], models["xgboost"]
+    at_random = boosted["random_split_pr_auc"]
+    names = {
+        "logistic": "Regresión logística",
+        "random_forest": "Random Forest",
+        "lightgbm": "LightGBM",
+        "xgboost": "XGBoost",
+    }
+    quoted = [
+        *(
+            f"| {title} | "
+            + " | ".join(
+                number(models[name]["treatments"][treatment]["pr_auc"], 3)
+                for treatment in ("none", "weights", "undersampling")
+            )
+            + " |"
+            for name, title in names.items()
+        ),
+        f"{number(card['transactions'])} pagos reales de dos días",
+        f"un {number(card['fraud_rate'] * 100, 2)} % de fraude",
+        f"sube a {number(guarded['pr_auc'], 3)} sin equilibrar",
+        f"XGBoost, que pasaría de {number(boosted['treatments']['none']['pr_auc'], 3)} a "
+        f"{number(sum(at_random) / len(at_random), 3)}",
+        f"marca {number(paysim['emptied'])} operaciones, todas fraude",
+        f"encuentra el {percent(paysim['rule_recall'])} del total",
+        f"haya {number(paysim['busiest_day']['transactions'])} operaciones o "
+        f"{number(paysim['quietest_day']['transactions'])}",
+        f"{card['judged']['frauds']} fraudes de un solo día",
+    ]
+
+    assert [text for text in quoted if text not in chapter(10)] == []
+    assert paysim["emptied"] == paysim["emptied_frauds"]
+    # What the text concludes about balancing, once LightGBM is stable.
+    for treatment in ("weights", "undersampling"):
+        assert guarded[treatment]["gain_low"] <= 0

@@ -315,7 +315,7 @@ wheels = [
 
 [[package]]
 name = "bankguard-ai"
-version = "0.10.0"
+version = "1.0.0"
 source = { editable = "." }
 default-groups = ["api", "app", "data", "dev", "docs", "ml", "notebooks", "warehouse", "xai"]
 dependencies = [
@@ -358,9 +358,11 @@ docs = [
     { name = "typst" },
 ]
 features = [
+    { name = "joblib" },
     { name = "scikit-learn" },
 ]
 ml = [
+    { name = "joblib" },
     { name = "lightgbm" },
     { name = "mlflow" },
     { name = "optuna" },
@@ -368,6 +370,7 @@ ml = [
     { name = "xgboost" },
 ]
 models = [
+    { name = "joblib" },
     { name = "lightgbm" },
     { name = "scikit-learn" },
     { name = "xgboost" },
@@ -380,6 +383,7 @@ serving = [
     { name = "anthropic" },
     { name = "duckdb" },
     { name = "fastapi" },
+    { name = "joblib" },
     { name = "lightgbm" },
     { name = "numpy" },
     { name = "optuna" },
@@ -442,8 +446,12 @@ docs = [
     { name = "pypdf", specifier = ">=7.4" },
     { name = "typst", specifier = ">=0.15" },
 ]
-features = [{ name = "scikit-learn", specifier = ">=1.10" }]
+features = [
+    { name = "joblib", specifier = ">=1.5" },
+    { name = "scikit-learn", specifier = ">=1.10" },
+]
 ml = [
+    { name = "joblib", specifier = ">=1.5" },
     { name = "lightgbm", specifier = ">=4.7" },
     { name = "mlflow", specifier = ">=3.19" },
     { name = "optuna", specifier = ">=5.1" },
@@ -451,6 +459,7 @@ ml = [
     { name = "xgboost", specifier = ">=3.5" },
 ]
 models = [
+    { name = "joblib", specifier = ">=1.5" },
     { name = "lightgbm", specifier = ">=4.7" },
     { name = "scikit-learn", specifier = ">=1.10" },
     { name = "xgboost", specifier = ">=3.5" },
@@ -463,6 +472,7 @@ serving = [
     { name = "anthropic", specifier = ">=2.25" },
     { name = "duckdb", specifier = ">=2.0" },
     { name = "fastapi", specifier = ">=0.168" },
+    { name = "joblib", specifier = ">=1.5" },
     { name = "lightgbm", specifier = ">=4.7" },
     { name = "numpy", specifier = ">=2.5" },
     { name = "optuna", specifier = ">=5.1" },

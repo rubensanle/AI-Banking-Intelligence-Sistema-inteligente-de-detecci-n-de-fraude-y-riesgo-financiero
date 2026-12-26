@@ -1,12 +1,13 @@
 """Behaviour of the command line interface."""
 
+import re
 import shutil
 from pathlib import Path
 
 import pytest
 
 from bankguard import __version__
-from bankguard.cli import main
+from bankguard.cli import ACTIONS, main
 from bankguard.data.catalog import Dataset
 
 
@@ -36,6 +37,16 @@ def test_a_command_is_required() -> None:
         main([])
 
     assert caught.value.code == 2
+
+
+def test_every_command_has_an_action(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit):
+        main(["--help"])
+
+    offered = re.search(r"\{([^}]+)\}", capsys.readouterr().out)
+    assert offered
+    names = {name.strip() for name in offered[1].split(",")}
+    assert names == {*ACTIONS, "init-env"}
 
 
 def test_ingest_without_the_files_explains_what_is_missing(

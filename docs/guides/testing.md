@@ -12,10 +12,13 @@
 | API, asistente e interfaz | `tests/unit` | Contratos, límites, errores y uso de herramientas | FASE 8 |
 | Consultas del asistente | `tests/integration` | Cada herramienta devuelve la cifra que calcula Python | FASE 8 |
 | Vigilancia y versiones | `tests/unit` y `tests/integration` | Cada señal, qué puede afirmar y la vuelta atrás | FASE 9 |
+| Presentación | `tests/integration` | Que README, caso de estudio, demo y guion citen las cifras vigentes | FASE 10 |
 | Despliegue | `tests/unit` y `scripts/check_deployment.py` | Puertos, permisos e imágenes; y que lo desplegado responde | FASE 9 |
 
 ## Reglas
 
+- Ningún test depende del orden. Antes de dar un cambio por bueno se ejecutan todos en un solo proceso, con
+  `uv run pytest`, como hace GitHub.
 - Un test comprueba un comportamiento observable y su nombre lo describe.
 - Los datos de prueba son pequeños y artificiales, y se identifican como tales. Nunca se copian filas
   de los datasets.
