@@ -1,0 +1,32 @@
+/// Patrones sospechosos sencillos, en todo el periodo con etiquetas.
+table 'Reglas'
+
+	column 'Patrón'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: rule
+
+	column 'Operaciones con el patrón'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: alerts
+
+	column 'Fraude con el patrón'
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: precision
+
+	partition 'Reglas' = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(
+				        File.Contents(DataFolder & "\reglas.parquet")
+				    )
+				in
+				    Source
+
+	annotation PBI_ResultType = Table

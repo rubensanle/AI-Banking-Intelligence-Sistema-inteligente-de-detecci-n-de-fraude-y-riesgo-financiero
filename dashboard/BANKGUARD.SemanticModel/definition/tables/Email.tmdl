@@ -1,0 +1,24 @@
+/// Dominio de email del comprador.
+table 'Email'
+
+	column 'Dominio'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: email_domain
+
+	column 'Proveedor de email'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: provider
+
+	partition 'Email' = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(
+				        File.Contents(DataFolder & "\email.parquet")
+				    )
+				in
+				    Source
+
+	annotation PBI_ResultType = Table

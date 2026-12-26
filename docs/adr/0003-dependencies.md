@@ -14,9 +14,7 @@ reproducirse en otro equipo.
 - Solo Python 3.12. Es la versión mínima que exigen las versiones actuales de scikit-learn, SHAP,
   XGBoost, SciPy y Fairlearn.
 - Un grupo por ámbito (`data`, `ml`, `api`...). Por defecto se instalan los que necesita el código
-  existente: `dev` y `docs` desde la FASE 0, `data` y `notebooks` desde la FASE 1, `warehouse`
-  desde la FASE 2, `features` (scikit-learn) desde la FASE 3 y `models` (LightGBM y XGBoost) desde la
-  FASE 4.
+  existente. Con la FASE 8 son todos menos `monitoring`, que llegará en la FASE 9.
 
 ## Alternativas
 
@@ -26,7 +24,7 @@ reproducirse en otro equipo.
 
 ## Consecuencias
 
-- Evidently exige `plotly<6`, así que Plotly queda en la versión 5 para todo el proyecto. Se revisará en
-  la FASE 9.
-- Los grupos `ml`, `xai`, `api`, `app` y `monitoring` están resueltos, pero no se han instalado ni probado.
-- El proveedor de LLM se elegirá en la FASE 8, por lo que todavía no tiene dependencia.
+- Evidently, previsto para la FASE 9, exige `plotly<6`. El resto del proyecto no usa Plotly: los gráficos
+  se hacen con Matplotlib, Power BI y Streamlit.
+- El proveedor de LLM se eligió en la FASE 8: Claude, con su biblioteca oficial. Ver el
+  [ADR 0012](0012-assistant.md).

@@ -10,7 +10,6 @@ import pandas as pd
 import pytest
 import yaml
 
-from bankguard.cli import main
 from bankguard.core.config import Settings, load_settings
 from bankguard.core.exceptions import BankGuardError, DataError
 from bankguard.data.catalog import IEEE_CIS
@@ -28,21 +27,6 @@ pytestmark = pytest.mark.integration
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 SELECTION = Selection(("amount", "client_count_24h", "C1", "V1"), ("product", "card_type"))
-
-
-@pytest.fixture(scope="module")
-def trained(half_year: Path, tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """Create a project with artificial data and train every experiment through the command."""
-    root = tmp_path_factory.mktemp("trained")
-    (root / "configs").mkdir()
-    (root / "configs" / "base.yaml").touch()
-    SELECTION.write(root)
-    for stage in ("interim", "processed"):
-        shutil.copytree(half_year / stage, root / "data" / stage / IEEE_CIS.name)
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setenv("BANKGUARD_PROJECT_ROOT", str(root))
-        assert main(["train-baselines"]) == 0
-    return root
 
 
 def test_every_experiment_has_a_score_for_each_judged_transaction(trained: Path) -> None:
@@ -120,7 +104,7 @@ def test_documentation_quotes_the_current_findings() -> None:
     """Every key figure of the prose must be the one in the generated findings."""
     facts = json.loads((REPOSITORY / "docs/reports/baseline_findings.json").read_text("utf-8"))
     text = (REPOSITORY / "docs/BANKGUARD_AI_TECHNICAL_DOCUMENTATION.md").read_text("utf-8")
-    chapter = text[text.index("\n# FASE 4") : text.index("\n# Conclusiones")]
+    chapter = text[text.index("\n# FASE 4") : text.index("\n# FASE 5")]
     readme = (REPOSITORY / "README.md").read_text("utf-8")
     models, decided, studied = facts["models"], facts["decisions"], facts["errors"]
     rules_cell, equal = decided["rules"], decided["as_many_as_rules"]["lightgbm"]
@@ -177,12 +161,14 @@ def test_documentation_quotes_the_current_findings() -> None:
 def test_rules_use_the_thresholds_of_the_warehouse() -> None:
     project = yaml.safe_load((REPOSITORY / "warehouse/dbt_project.yml").read_text("utf-8"))
 
-    assert project["vars"] == {
+    thresholds = {
         "high_amount": rules.HIGH_AMOUNT,
         "new_client_high_amount": rules.NEW_CLIENT_HIGH_AMOUNT,
         "velocity_window_seconds": rules.VELOCITY_WINDOW_SECONDS,
         "velocity_previous_transactions": rules.VELOCITY_PREVIOUS_TRANSACTIONS,
     }
+    # The warehouse also keeps the risk levels, which are not rules.
+    assert {name: project["vars"][name] for name in thresholds} == thresholds
 
 
 @pytest.fixture

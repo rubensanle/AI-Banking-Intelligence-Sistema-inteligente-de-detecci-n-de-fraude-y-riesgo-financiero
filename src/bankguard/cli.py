@@ -2,7 +2,9 @@
 
 import argparse
 import logging
+import os
 import platform
+import subprocess
 import sys
 from collections.abc import Sequence
 
@@ -105,6 +107,77 @@ def baseline_report(settings: Settings) -> None:
         print(path.relative_to(settings.project_root))
 
 
+def tune_models(settings: Settings, *, trials: int | None) -> None:
+    """Search the settings of the boosted trees and register every trial."""
+    from bankguard.data.catalog import IEEE_CIS
+    from bankguard.models import tracking, tuning
+
+    for model in tuning.SPACES:
+        found = tuning.tune(
+            model,
+            settings.processed_dir / IEEE_CIS.name,
+            settings.project_root,
+            settings.artifacts_dir / "tuning",
+            seed=settings.random_seed,
+            trials=trials or tuning.TRIALS,
+        )
+        tracking.log_search(settings.artifacts_dir / "mlflow", found)
+        print(f"{model:<11} {found['result']['pr_auc']:.4f}  {found['parameters']}")
+
+
+def train_candidates(settings: Settings, *, force: bool) -> None:
+    """Train the optimised models and their training strategies."""
+    from bankguard.data.catalog import IEEE_CIS
+    from bankguard.models.candidates import train
+
+    manifest = train(
+        settings.processed_dir / IEEE_CIS.name,
+        settings.project_root,
+        settings.artifacts_dir / "candidates",
+        seed=settings.random_seed,
+        force=force,
+    )
+    for run in manifest["runs"]:
+        print(f"{run['name']:<24} {run['fold']:<11} {run['seconds']:>6} s")
+
+
+def selection_report(settings: Settings) -> None:
+    """Document the evidence to choose the final model and register the candidates."""
+    from bankguard.eda.selection_report import build_report, measured_candidates
+    from bankguard.models.tracking import log_candidates
+
+    for path in build_report(settings):
+        print(path.relative_to(settings.project_root))
+    log_candidates(settings.artifacts_dir / "mlflow", *measured_candidates(settings))
+
+
+def train_final(settings: Settings) -> None:
+    """Train the chosen model, test it with the reserved period and document the result."""
+    from bankguard.data.catalog import IEEE_CIS
+    from bankguard.eda.final_report import build_report, measured_final
+    from bankguard.models.final import train
+    from bankguard.models.tracking import log_final
+
+    train(
+        settings.processed_dir / IEEE_CIS.name,
+        settings.artifacts_dir / "candidates",
+        settings.project_root,
+        settings.artifacts_dir / "final",
+        seed=settings.random_seed,
+    )
+    for path in build_report(settings):
+        print(path.relative_to(settings.project_root))
+    log_final(settings.artifacts_dir / "mlflow", *measured_final(settings))
+
+
+def explain_report(settings: Settings) -> None:
+    """Explain the final model and regenerate its Model Card."""
+    from bankguard.eda.explain_report import build_report
+
+    for path in build_report(settings):
+        print(path.relative_to(settings.project_root))
+
+
 def init_env() -> None:
     """Create ``.env``, or complete it with the passwords it lacks."""
     names = create_env_file(find_project_root())
@@ -128,6 +201,15 @@ def load_warehouse(settings: Settings, *, force: bool) -> None:
     print("Loaded and reconciled" if result.written else "Already up to date")
 
 
+def publish_model(settings: Settings) -> None:
+    """Publish the predictions and explanations of the final model in PostgreSQL."""
+    from bankguard.services.publish import publish
+
+    rows = publish(settings, settings.project_root / "sql" / "schema")
+    for name, count in rows.items():
+        print(f"raw.{name:<14} {count:>8,} rows")
+
+
 def transform_warehouse(settings: Settings, arguments: Sequence[str]) -> None:
     """Build and test the analytical models with dbt."""
     from bankguard.warehouse.transform import run_dbt
@@ -138,6 +220,54 @@ def transform_warehouse(settings: Settings, arguments: Sequence[str]) -> None:
         settings.database,
         arguments or ("build",),
     )
+
+
+def build_dashboard(settings: Settings) -> None:
+    """Write the Power BI project, its data and the KPI dictionary."""
+    from bankguard.dashboard.export import build
+
+    for name, count in build(settings).items():
+        print(f"{name:<12} {count:>8,} rows")
+    print(f"Open {settings.artifacts_dir / 'dashboard' / 'BANKGUARD.pbip'}")
+
+
+def serve(settings: Settings) -> None:
+    """Start the API, until it is interrupted."""
+    import uvicorn
+
+    from bankguard.api.main import create_app
+
+    uvicorn.run(
+        create_app(settings), host=settings.api.host, port=settings.api.port, log_config=None
+    )
+
+
+def run_app(settings: Settings) -> None:
+    """Start the web interface, until it is interrupted. It needs the API running."""
+    import bankguard.app.main as interface
+
+    environment = {"BANKGUARD_API_URL": f"http://{settings.api.host}:{settings.api.port}"}
+    if settings.api.token:
+        environment["BANKGUARD_API__TOKEN"] = settings.api.token.get_secret_value()
+    # Only on this computer, and without sending usage statistics.
+    options = [
+        "--server.address=127.0.0.1",
+        "--browser.gatherUsageStats=false",
+        "--client.toolbarMode=viewer",
+        "--theme.primaryColor=#257de0",
+    ]
+    subprocess.run(  # noqa: S603
+        [sys.executable, "-m", "streamlit", "run", str(interface.__file__), *options],
+        env=os.environ | environment,
+        check=False,
+    )
+
+
+def evaluate_assistant(settings: Settings, *, live: bool) -> None:
+    """Measure the check of figures and, if asked, the answers of the language model."""
+    from bankguard.assistant.evaluation import evaluate
+
+    print(f"Written {evaluate(settings, live=live)}")
 
 
 def warehouse_report(settings: Settings) -> None:
@@ -163,12 +293,31 @@ def main(argv: Sequence[str] | None = None) -> int:
     train_parser = commands.add_parser("train-baselines", help="train the reference models")
     train_parser.add_argument("--force", action="store_true", help="train again without changes")
     commands.add_parser("baseline-report", help="evaluate and document the reference models")
+    tune_parser = commands.add_parser("tune", help="search the settings of the boosted trees")
+    tune_parser.add_argument("--trials", type=int, help="settings to try with each model")
+    candidates_parser = commands.add_parser(
+        "train-candidates", help="train the optimised models and their variants"
+    )
+    candidates_parser.add_argument(
+        "--force", action="store_true", help="train again without changes"
+    )
+    commands.add_parser("selection-report", help="document the evidence to choose the model")
+    commands.add_parser("train-final", help="train, test and document the chosen model")
+    commands.add_parser("explain-report", help="explain the final model and its mistakes")
     commands.add_parser("init-env", help="create .env with random passwords")
     load_parser = commands.add_parser("load", help="load the Parquet files into PostgreSQL")
     load_parser.add_argument("--force", action="store_true", help="reload unchanged data")
+    commands.add_parser("publish", help="publish the final model in PostgreSQL")
     transform_parser = commands.add_parser("transform", help="build and test the dbt models")
     transform_parser.add_argument(
         "dbt_arguments", nargs=argparse.REMAINDER, help="dbt command and options (default: build)"
+    )
+    commands.add_parser("dashboard", help="write the Power BI project and its data")
+    commands.add_parser("serve", help="start the API")
+    commands.add_parser("app", help="start the web interface (it needs the API)")
+    evaluate_parser = commands.add_parser("evaluate-assistant", help="evaluate the assistant")
+    evaluate_parser.add_argument(
+        "--live", action="store_true", help="also ask the language model (it costs money)"
     )
     commands.add_parser("warehouse-report", help="run the documented queries")
     arguments = parser.parse_args(argv)
@@ -194,10 +343,30 @@ def main(argv: Sequence[str] | None = None) -> int:
             train_baselines(settings, force=arguments.force)
         elif arguments.command == "baseline-report":
             baseline_report(settings)
+        elif arguments.command == "tune":
+            tune_models(settings, trials=arguments.trials)
+        elif arguments.command == "train-candidates":
+            train_candidates(settings, force=arguments.force)
+        elif arguments.command == "selection-report":
+            selection_report(settings)
+        elif arguments.command == "train-final":
+            train_final(settings)
+        elif arguments.command == "explain-report":
+            explain_report(settings)
         elif arguments.command == "load":
             load_warehouse(settings, force=arguments.force)
+        elif arguments.command == "publish":
+            publish_model(settings)
         elif arguments.command == "transform":
             transform_warehouse(settings, arguments.dbt_arguments)
+        elif arguments.command == "dashboard":
+            build_dashboard(settings)
+        elif arguments.command == "serve":
+            serve(settings)
+        elif arguments.command == "app":
+            run_app(settings)
+        elif arguments.command == "evaluate-assistant":
+            evaluate_assistant(settings, live=arguments.live)
         else:
             warehouse_report(settings)
     except BankGuardError as exc:

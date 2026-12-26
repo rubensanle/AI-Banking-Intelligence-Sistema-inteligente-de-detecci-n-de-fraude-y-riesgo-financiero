@@ -1,0 +1,44 @@
+/// Resultado de avisar desde cada probabilidad.
+table 'Umbrales'
+
+	column 'Clave de periodo'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: period
+
+	column 'Umbral'
+		dataType: double
+		formatString: 0%
+		summarizeBy: none
+		sourceColumn: threshold
+
+	column 'Precisión del umbral'
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: precision
+
+	column 'Detección del umbral'
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: recall
+
+	column 'Alertas del umbral'
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: alerts_per_day
+
+	partition 'Umbrales' = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(
+				        File.Contents(DataFolder & "\umbrales.parquet")
+				    )
+				in
+				    Source
+
+	annotation PBI_ResultType = Table

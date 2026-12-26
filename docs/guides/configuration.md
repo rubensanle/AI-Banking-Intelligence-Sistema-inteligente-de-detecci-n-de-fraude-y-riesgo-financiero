@@ -1,7 +1,10 @@
 # Estrategia de configuración
 
 Toda la configuración entra por `bankguard.core.config`. Ningún otro módulo lee variables de entorno
-ni archivos YAML.
+ni archivos YAML de configuración.
+
+Hay una excepción: la interfaz web lee `BANKGUARD_API_URL` y `BANKGUARD_API__TOKEN` del entorno, porque solo conoce la
+API. `bankguard app` se los pasa.
 
 | Prioridad | Fuente | Contenido | ¿Versionada? |
 |---|---|---|---|
@@ -19,6 +22,18 @@ ni archivos YAML.
   distinguirla de una variable ajena.
 - **Las rutas relativas** se resuelven desde la raíz del proyecto, no desde el directorio de trabajo.
 - **Los mensajes de error** indican qué ajuste falla, pero nunca su valor.
+
+## API y asistente
+
+| Variable | Por defecto | Para qué |
+|---|---|---|
+| `BANKGUARD_API__HOST` | `127.0.0.1` | Dónde escucha. Otra dirección exige un token |
+| `BANKGUARD_API__PORT` | `8000` | Puerto |
+| `BANKGUARD_API__TOKEN` | Sin token | Al menos 20 caracteres |
+| `BANKGUARD_API__QUESTIONS_PER_MINUTE` | `10` | Límite de preguntas por equipo |
+| `BANKGUARD_ASSISTANT__API_KEY` | Vacía | Clave de Claude. Sin ella se usan las credenciales habituales de Anthropic |
+| `BANKGUARD_ASSISTANT__MODEL` | `claude-opus-5-6` | Modelo de lenguaje |
+| `BANKGUARD_ASSISTANT__EFFORT` | `medium` | Cuánto razona: `low`, `medium` o `high` |
 
 ## Contraseñas locales
 

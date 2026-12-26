@@ -1,0 +1,43 @@
+/// Las cinco variables que más pesan en cada operación explicada.
+table 'Factores'
+
+	column 'Operación'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: transaction_id
+
+	column 'Posición'
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: position
+
+	column 'Factor'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: label
+
+	column 'Grupo de variables'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: feature_group
+
+	column 'Contribución'
+		dataType: double
+		formatString: 0.00
+		summarizeBy: none
+		sourceColumn: contribution
+
+	partition 'Factores' = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(
+				        File.Contents(DataFolder & "\factores.parquet")
+				    )
+				in
+				    Source
+
+	annotation PBI_ResultType = Table

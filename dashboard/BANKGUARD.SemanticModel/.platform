@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "BANKGUARD"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "140ed66f-e0e6-58c2-b15e-33aa7938646f"
+  }
+}

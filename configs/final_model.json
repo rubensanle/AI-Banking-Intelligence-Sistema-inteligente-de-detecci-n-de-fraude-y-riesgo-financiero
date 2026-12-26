@@ -1,0 +1,5 @@
+{
+  "model": "xgboost",
+  "strategy": "all",
+  "calibration": "sigmoid"
+}

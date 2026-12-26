@@ -8,7 +8,9 @@
 | Coherencia | `tests/integration` | Que la documentación cite las cifras vigentes | FASE 1 |
 | Leakage | `tests/unit` y `tests/integration` | Que una feature no cambia si se altera el futuro | FASE 3 |
 | Modelo | `tests/unit` y `tests/integration` | Validación temporal, métricas y reproducibilidad | FASE 4 |
-| API y asistente | `tests/integration` | Contratos, errores y uso de herramientas | FASE 8 |
+| Dashboard | `tests/unit` y `tests/integration` | Medidas, campos y datos que coinciden con el modelo | FASE 7 |
+| API, asistente e interfaz | `tests/unit` | Contratos, límites, errores y uso de herramientas | FASE 8 |
+| Consultas del asistente | `tests/integration` | Cada herramienta devuelve la cifra que calcula Python | FASE 8 |
 
 ## Reglas
 
@@ -72,3 +74,15 @@ Entrenan con datos artificiales, así que no hace falta ejecutar antes el entren
 ```powershell
 uv run pytest tests/unit/test_models.py tests/integration/test_baselines.py
 ```
+
+## Tests del asistente
+
+No llaman a la API de Claude ni necesitan credenciales. Un modelo simulado devuelve respuestas preparadas:
+usa herramientas que no existen, inventa cifras, se corta o falla.
+
+```powershell
+uv run pytest tests/unit/test_assistant.py tests/unit/test_api.py tests/unit/test_app.py
+```
+
+Las respuestas reales se evalúan aparte, con `uv run bankguard evaluate-assistant --live`. No forman parte de los
+tests porque cuestan dinero y cambian entre ejecuciones.

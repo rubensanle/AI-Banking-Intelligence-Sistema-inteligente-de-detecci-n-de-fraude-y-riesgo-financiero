@@ -1,0 +1,20 @@
+{
+  "lightgbm": {
+    "num_leaves": 117,
+    "min_child_samples": 120,
+    "colsample_bytree": 0.705459,
+    "subsample": 0.835768,
+    "reg_lambda": 0.00459072,
+    "learning_rate": 0.03,
+    "n_estimators": 292
+  },
+  "xgboost": {
+    "max_depth": 10,
+    "min_child_weight": 1.48888,
+    "colsample_bytree": 0.446962,
+    "subsample": 0.990203,
+    "reg_lambda": 1.78636,
+    "learning_rate": 0.03,
+    "n_estimators": 479
+  }
+}

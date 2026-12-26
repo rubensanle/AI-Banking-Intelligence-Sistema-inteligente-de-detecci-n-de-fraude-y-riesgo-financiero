@@ -23,6 +23,8 @@ TRAIN, TEST = "#00b894", "#6a4ce2"
 SINGLE = LEGITIMATE
 INK, MUTED, GRID = "#191919", "#666666", "#e4e4e4"
 SEQUENTIAL = LinearSegmentedColormap.from_list("blues", ["#ffffff", "#84b9f3", "#0e3d7e"])
+# Values of a feature, from low to high. Neither end means fraud.
+_LOW_HIGH = LinearSegmentedColormap.from_list("low_high", ["#9dc8f7", "#6a4ce2", "#2a1a66"])
 
 STYLE: Any = {
     "figure.facecolor": "white",
@@ -370,4 +372,203 @@ def detected_by_segment(segments: dict[str, list[dict[str, Any]]]) -> Figure:
         axis.set_xticks([])
         axis.spines["bottom"].set_visible(False)
         axis.set_title(title)
+    return figure
+
+
+def _lines(axis: Axes, series: dict[str, tuple[Any, Any, str]]) -> None:
+    """Draw several lines, each one named at its right end."""
+    for x, y, color in series.values():
+        axis.plot(x, y, color=color, linewidth=2, marker="o", markersize=4)
+    bottom, top = axis.get_ylim()
+    height = -np.inf
+    # From the lowest to the highest, leaving room for each name.
+    for name, (x, y, _) in sorted(series.items(), key=lambda item: item[1][1][-1]):
+        height = max(float(y[-1]), height + 0.055 * (top - bottom))
+        axis.annotate(
+            name, (x[-1], height), xytext=(7, 0), textcoords="offset points", va="center", color=INK
+        )
+
+
+@_styled
+def search_progress(searches: dict[str, list[float | None]]) -> Figure:
+    """Show the result of each trial and the best one so far."""
+    figure, axes = _figure(1, len(searches), size=(6.6, 2.6))
+    known = [value for values in searches.values() for value in values if value is not None]
+    for axis, (name, values) in zip(axes, searches.items(), strict=True):
+        found = np.array([np.nan if value is None else value for value in values])
+        trial = np.arange(1, len(found) + 1)
+        axis.scatter(trial, found, s=18, color="#9dc8f7", zorder=2)
+        axis.plot(trial, np.fmax.accumulate(found), color=SINGLE, linewidth=2, zorder=3)
+        axis.set_ylim(min(known) - 0.003, max(known) + 0.003)
+        axis.yaxis.set_major_formatter(_TWO_DECIMALS)
+        axis.set_title(name)
+        axis.set_xlabel("Prueba")
+        axis.grid(axis="y")
+    axes[0].set_ylabel("PR-AUC media")
+    return figure
+
+
+@_styled
+def reliability(panels: dict[str, list[dict[str, float]]]) -> Figure:
+    """Compare predicted and observed fraud. On the diagonal, both are the same."""
+    figure, axes = _figure(1, len(panels), size=(6.6, 2.9))
+    for axis, (name, groups) in zip(axes, panels.items(), strict=True):
+        predicted = [group["predicted"] for group in groups]
+        observed = [group["observed"] for group in groups]
+        axis.plot([0, 1], [0, 1], color=MUTED, linewidth=1, zorder=1)
+        axis.plot(predicted, observed, color=SINGLE, linewidth=2, marker="o", markersize=5)
+        axis.set_xlim(0, 1)
+        axis.set_ylim(0, 1)
+        axis.set_aspect("equal")
+        axis.grid()
+        axis.xaxis.set_major_formatter(PercentFormatter(1, decimals=0))
+        axis.yaxis.set_major_formatter(PercentFormatter(1, decimals=0))
+        axis.set_title(name)
+        axis.set_xlabel("Probabilidad predicha")
+    axes[0].set_ylabel("Fraude observado")
+    return figure
+
+
+@_styled
+def by_capacity(
+    capacity: Sequence[int], shares: dict[str, list[float]], costs: dict[str, list[float]]
+) -> Figure:
+    """Show what is detected and what it costs as the team reviews more alerts."""
+    figure, (left, right) = _figure(1, 2, size=(6.6, 3.1))
+    colors = [SINGLE, FRAUD, TRAIN, TEST]
+    _lines(left, {n: (capacity, y, c) for (n, y), c in zip(shares.items(), colors, strict=False)})
+    _lines(right, {n: (capacity, y, c) for (n, y), c in zip(costs.items(), colors, strict=False)})
+    left.set_title("Qué se detecta")
+    right.set_title("Coste simulado (sin revisar = 100 %)")
+    for axis in (left, right):
+        axis.set_xlabel("Alertas revisadas al día")
+        axis.yaxis.set_major_formatter(PercentFormatter(1, decimals=0))
+        axis.grid(axis="y")
+        axis.set_ylim(bottom=0)
+        axis.set_xlim(0, max(capacity) * 1.42)
+        axis.set_xticks([0, 200, 400, 600, 800])
+    return figure
+
+
+@_styled
+def daily_results(day: NDArray[np.int64], found: Any, frauds: Any) -> Figure:  # noqa: ANN401
+    """Show the frauds of each day, and those among them that were detected."""
+    figure, (axis,) = _figure(size=(6.6, 2.5))
+    axis.bar(day, frauds, width=0.7, color="#c4c4c4", label="Fraudes")
+    axis.bar(day, found, width=0.7, color=SINGLE, label="Detectados")
+    axis.set_xlabel("Día")
+    axis.grid(axis="y")
+    axis.legend(loc="lower left", bbox_to_anchor=(0, 1), ncols=2, borderaxespad=0)
+    return figure
+
+
+@_styled
+def beeswarm(
+    values: NDArray[np.float64], shades: NDArray[np.float64], labels: Sequence[str]
+) -> Figure:
+    """Show the contributions of each feature (columns), one point per transaction.
+
+    ``shades`` go from 0 to 1 with the value of the feature. Missing values are grey.
+    """
+    figure, (axis,) = _figure(size=(6.6, 0.33 * len(labels) + 0.9))
+    generator = np.random.default_rng(0)
+    limit = float(np.quantile(np.abs(values), 0.999))
+    points: Any = None
+    for position in range(len(labels)):
+        x = np.clip(values[:, position], -limit, limit)
+        counts, edges = np.histogram(x, bins=80)
+        density = counts[np.clip(np.digitize(x, edges) - 1, 0, 79)] / counts.max()
+        y = position + generator.uniform(-0.38, 0.38, len(x)) * np.sqrt(density)
+        known = ~np.isnan(shades[:, position])
+        axis.scatter(x[~known], y[~known], s=3, color="#c4c4c4", linewidth=0, rasterized=True)
+        points = axis.scatter(
+            x[known], y[known], s=3, c=shades[known, position], cmap=_LOW_HIGH, vmin=0, vmax=1,
+            linewidth=0, rasterized=True,
+        )  # fmt: skip
+    axis.axvline(0, color=MUTED, linewidth=1, zorder=1)
+    axis.set_yticks(range(len(labels)), labels, color=INK)
+    axis.set_ylim(len(labels) - 0.5, -0.5)
+    axis.set_xlabel("Contribución al riesgo (log-odds)")
+    bar = figure.colorbar(points, ax=axis, aspect=30, pad=0.02, ticks=[0, 1])
+    bar.ax.set_yticklabels(["Bajo", "Alto"])
+    bar.set_label("Valor de la variable (gris: sin dato)", color=MUTED)
+    bar.outline.set_visible(False)
+    return figure
+
+
+@_styled
+def waterfall(steps: list[tuple[str, float]], base: float, start: str, end: str) -> Figure:
+    """Show how each step moves the risk from the average to the prediction."""
+    figure, (axis,) = _figure(size=(6.6, 0.34 * (len(steps) + 2) + 0.7))
+    total = base
+    axis.plot([base, base], [-0.4, 0.4], color=INK, linewidth=2)
+    axis.annotate(start, (base, 0), xytext=(6, 0), textcoords="offset points", va="center")
+    ends = [base]
+    for position, (_, value) in enumerate(steps, start=1):
+        color = FRAUD if value > 0 else SINGLE
+        axis.barh(position, value, left=total, height=0.6, color=color)
+        axis.plot([total, total], [position - 1, position + 0.3], color=GRID, linewidth=1, zorder=0)
+        edge = max(total, total + value)
+        axis.annotate(
+            f"{value:+.2f}".replace(".", ","), (edge, position), xytext=(5, 0),
+            textcoords="offset points", va="center",
+        )  # fmt: skip
+        total += value
+        ends.append(total)
+    last = len(steps) + 1
+    axis.plot([total, total], [last - 0.4, last + 0.4], color=INK, linewidth=2)
+    axis.annotate(end, (total, last), xytext=(6, 0), textcoords="offset points", va="center")
+    axis.set_yticks(
+        range(last + 1), ["Media del modelo", *(name for name, _ in steps), "Predicción"], color=INK
+    )
+    axis.set_ylim(last + 0.6, -0.6)
+    span = max(ends) - min(ends)
+    axis.set_xlim(min(ends) - 0.05 * span, max(ends) + 0.32 * span)
+    axis.set_xlabel("Riesgo (log-odds)")
+    axis.xaxis.set_major_formatter(_ONE_DECIMAL)
+    axis.grid(axis="x")
+    return figure
+
+
+@_styled
+def contribution_bars(panels: dict[str, pd.Series]) -> Figure:
+    """Show the mean contribution of each group of features, one panel per outcome."""
+    figure, axes = _figure(1, len(panels), size=(6.6, 3.9))
+    limit = max(float(values.abs().max()) for values in panels.values()) * 1.35
+    for axis, (title, values) in zip(axes, panels.items(), strict=True):
+        positions = np.arange(len(values))
+        colors = [FRAUD if value > 0 else SINGLE for value in values]
+        axis.barh(positions, values, height=0.6, color=colors)
+        axis.axvline(0, color=MUTED, linewidth=1)
+        axis.set_yticks(positions, values.index if axis is axes[0] else [""] * len(values))
+        axis.tick_params(axis="y", labelcolor=INK)
+        axis.set_ylim(len(values) - 0.5, -0.5)
+        axis.set_xlim(-limit, limit)
+        axis.xaxis.set_major_formatter(_ONE_DECIMAL)
+        axis.set_title(title)
+        axis.grid(axis="x")
+    axes[len(axes) // 2].set_xlabel("Contribución media al riesgo (log-odds)")
+    return figure
+
+
+@_styled
+def detection_by_group(panels: dict[str, list[dict[str, Any]]], overall: float) -> Figure:
+    """Show the frauds detected in each group with their interval."""
+    figure, axes = _figure((len(panels) + 1) // 2, 2, size=(6.6, 1.9 * ((len(panels) + 1) // 2)))
+    for axis, (title, rows) in zip(axes, panels.items(), strict=False):
+        positions = np.arange(len(rows))
+        axis.hlines(
+            positions, [row["recall_low"] for row in rows], [row["recall_high"] for row in rows],
+            color="#9dc8f7", linewidth=4,
+        )  # fmt: skip
+        axis.scatter([row["recall"] for row in rows], positions, s=36, color=SINGLE, zorder=3)
+        axis.axvline(overall, color=MUTED, linewidth=1, zorder=1)
+        axis.set_yticks(positions, [row["group"] for row in rows], color=INK)
+        axis.set_ylim(max(len(rows), 4) - 0.5, -0.5)
+        axis.set_xlim(0, 1)
+        axis.xaxis.set_major_formatter(PercentFormatter(1, decimals=0))
+        axis.grid(axis="x")
+        axis.set_title(title)
+    for axis in axes[len(panels) :]:
+        axis.set_visible(False)
     return figure

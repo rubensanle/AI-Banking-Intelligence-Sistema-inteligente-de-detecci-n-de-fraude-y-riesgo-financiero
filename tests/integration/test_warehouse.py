@@ -146,7 +146,8 @@ def test_report_runs_every_query_and_describes_every_column(
     report = (tmp_path / "docs" / "reports" / "sql_analytics.md").read_text(encoding="utf-8")
     dictionary = (tmp_path / "docs" / "warehouse_dictionary.md").read_text(encoding="utf-8")
     assert report.count("Consulta: ") == len(list((REPOSITORY / "sql" / "analytics").iterdir()))
-    assert dictionary.count("\n## ") == 8
+    models = list((REPOSITORY / "warehouse" / "models" / "marts").glob("*.sql"))
+    assert dictionary.count("\n## ") == len(models)
     assert "| None |" not in dictionary
 
 

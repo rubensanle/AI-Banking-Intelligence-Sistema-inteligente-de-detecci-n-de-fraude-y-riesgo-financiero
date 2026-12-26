@@ -1,0 +1,39 @@
+/// Costes supuestos. No proceden de los datos.
+table 'Escenario'
+
+	column 'Escenario de costes'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: scenario_name
+
+	column 'Revisar una alerta'
+		dataType: double
+		summarizeBy: none
+		sourceColumn: review_cost
+
+	column 'Falsa alarma'
+		dataType: double
+		summarizeBy: none
+		sourceColumn: false_alarm_cost
+
+	column 'Gestión de un fraude'
+		dataType: double
+		summarizeBy: none
+		sourceColumn: fraud_fee
+
+	column 'Pérdida evitada'
+		dataType: double
+		summarizeBy: none
+		sourceColumn: recovered_share
+
+	partition 'Escenario' = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(
+				        File.Contents(DataFolder & "\escenario.parquet")
+				    )
+				in
+				    Source
+
+	annotation PBI_ResultType = Table

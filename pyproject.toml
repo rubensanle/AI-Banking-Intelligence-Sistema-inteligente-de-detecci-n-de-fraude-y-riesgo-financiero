@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "bankguard-ai"
-version = "0.5.0"
+version = "0.9.0"
 description = "End-to-end banking fraud intelligence and analytics platform (educational simulation on public datasets)."
 readme = "README.md"
 # Single supported minor version: it is the one the lock file is validated on.
@@ -47,7 +47,6 @@ data = [
 notebooks = [
     "jupyterlab>=4.4",
     "matplotlib>=3.10",
-    "plotly>=5.24,<6",
 ]
 # Phase 2: PostgreSQL and dbt.
 warehouse = [
@@ -69,26 +68,30 @@ ml = [
     "mlflow>=3.19",
     "optuna>=5.1",
 ]
+# Phase 6: explanations and comparison between groups.
 xai = [
     "fairlearn>=0.16",
     "shap>=0.54",
 ]
-# Phase 8-9: serving and monitoring.
+# Phase 8: API, assistant and interface.
 api = [
+    "anthropic>=2.25",
     "fastapi>=0.168",
+    "httpx2>=2.18", # Test client of FastAPI.
     "uvicorn>=0.34",
 ]
 app = [
-    "plotly>=5.24,<6",
+    "httpx2>=2.18",
     "streamlit>=1.69",
 ]
+# Phase 9.
 monitoring = [
-    "evidently>=0.7.23", # Requires plotly<6, hence the cap in the other groups.
+    "evidently>=0.7.23",
 ]
 
 [tool.uv]
 # Grows with the phases: everything the current code and its tests need.
-default-groups = ["dev", "docs", "data", "models", "notebooks", "warehouse"]
+default-groups = ["dev", "docs", "data", "ml", "xai", "notebooks", "warehouse", "api", "app"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/bankguard"]
@@ -119,15 +122,17 @@ select = [
 convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "S608", "D103"]
+"tests/**" = ["ANN401", "D102", "D103", "D107", "S101", "S608"]
 "src/bankguard/cli.py" = ["T201"]
 "scripts/**" = ["T201"]
 "notebooks/**" = ["D", "T201"]
 # SQL is composed only from catalog names and quoted paths, never from user input.
+"src/bankguard/dashboard/**" = ["S608"]
 "src/bankguard/data/**" = ["S608"]
 "src/bankguard/eda/**" = ["S608"]
 "src/bankguard/features/**" = ["S608"]
 "src/bankguard/models/**" = ["S608"]
+"src/bankguard/services/**" = ["S608"]
 "src/bankguard/warehouse/**" = ["S608"]
 
 [tool.mypy]
@@ -139,7 +144,7 @@ explicit_package_bases = true
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["joblib", "lightgbm", "pypandoc", "sklearn.*"] # Ship neither type hints nor stubs.
+module = ["fairlearn.*", "joblib", "lightgbm", "pypandoc", "shap", "sklearn.*"] # Ship neither type hints nor stubs.
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

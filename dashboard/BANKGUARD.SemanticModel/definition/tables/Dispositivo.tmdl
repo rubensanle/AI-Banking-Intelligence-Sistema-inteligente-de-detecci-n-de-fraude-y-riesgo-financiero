@@ -1,0 +1,35 @@
+/// Dispositivo utilizado.
+table 'Dispositivo'
+
+	column 'Clave'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: device_key
+
+	column 'Tipo de dispositivo'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: device_type
+
+	column 'Sistema operativo'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: os_family
+
+	column 'Navegador'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: browser_family
+
+	partition 'Dispositivo' = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(
+				        File.Contents(DataFolder & "\dispositivo.parquet")
+				    )
+				in
+				    Source
+
+	annotation PBI_ResultType = Table

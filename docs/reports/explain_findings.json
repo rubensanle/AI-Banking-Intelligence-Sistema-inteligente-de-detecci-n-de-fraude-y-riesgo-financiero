@@ -1,0 +1,805 @@
+{
+  "model_sha256": "a3436c0d22df23dd1330a61fdeaca1cd6313401bb42d369d4ed6223257709257",
+  "importance": [
+    {
+      "feature": "C13",
+      "description": "Recuento del proveedor; atribuido",
+      "group": "Recuentos C",
+      "share": 0.055
+    },
+    {
+      "feature": "amount",
+      "description": "Importe de la operación",
+      "group": "Operación",
+      "share": 0.0388
+    },
+    {
+      "feature": "card_type",
+      "description": "Débito, crédito o cargo; vacío si es ambiguo",
+      "group": "Operación",
+      "share": 0.0374
+    },
+    {
+      "feature": "V70",
+      "description": "Variable derivada por Vesta",
+      "group": "Vesta V",
+      "share": 0.0318
+    },
+    {
+      "feature": "C1",
+      "description": "Recuento del proveedor; atribuido",
+      "group": "Recuentos C",
+      "share": 0.0281
+    },
+    {
+      "feature": "card_share_30d",
+      "description": "Parte de las operaciones de 30 días que son de esa tarjeta",
+      "group": "Frecuencia",
+      "share": 0.0252
+    },
+    {
+      "feature": "C11",
+      "description": "Recuento del proveedor; atribuido",
+      "group": "Recuentos C",
+      "share": 0.0249
+    },
+    {
+      "feature": "C14",
+      "description": "Recuento del proveedor; atribuido",
+      "group": "Recuentos C",
+      "share": 0.0231
+    },
+    {
+      "feature": "V317",
+      "description": "Variable derivada por Vesta",
+      "group": "Vesta V",
+      "share": 0.0211
+    },
+    {
+      "feature": "V258",
+      "description": "Variable derivada por Vesta",
+      "group": "Vesta V",
+      "share": 0.019
+    },
+    {
+      "feature": "D15",
+      "description": "Días entre eventos; atribuido",
+      "group": "Diferencias D",
+      "share": 0.0181
+    },
+    {
+      "feature": "C2",
+      "description": "Recuento del proveedor; atribuido",
+      "group": "Recuentos C",
+      "share": 0.018
+    },
+    {
+      "feature": "card2",
+      "description": "Atributo anonimizado",
+      "group": "Operación",
+      "share": 0.0179
+    },
+    {
+      "feature": "M5",
+      "description": "1 si coinciden los datos",
+      "group": "Coincidencias M",
+      "share": 0.017
+    },
+    {
+      "feature": "M6",
+      "description": "1 si coinciden los datos",
+      "group": "Coincidencias M",
+      "share": 0.0166
+    }
+  ],
+  "groups": [
+    {
+      "group": "Vesta V",
+      "origin": "provider",
+      "features": 183,
+      "share": 0.3129
+    },
+    {
+      "group": "Recuentos C",
+      "origin": "provider",
+      "features": 13,
+      "share": 0.2118
+    },
+    {
+      "group": "Operación",
+      "origin": "basic",
+      "features": 9,
+      "share": 0.1431
+    },
+    {
+      "group": "Diferencias D",
+      "origin": "provider",
+      "features": 12,
+      "share": 0.0979
+    },
+    {
+      "group": "Coincidencias M",
+      "origin": "provider",
+      "features": 3,
+      "share": 0.0437
+    },
+    {
+      "group": "Identidad anónima",
+      "origin": "provider",
+      "features": 25,
+      "share": 0.0359
+    },
+    {
+      "group": "Frecuencia",
+      "origin": "own",
+      "features": 2,
+      "share": 0.0303
+    },
+    {
+      "group": "Email",
+      "origin": "basic",
+      "features": 3,
+      "share": 0.03
+    },
+    {
+      "group": "Cliente",
+      "origin": "own",
+      "features": 13,
+      "share": 0.0292
+    },
+    {
+      "group": "Tiempo",
+      "origin": "own",
+      "features": 3,
+      "share": 0.0191
+    },
+    {
+      "group": "Tarjeta",
+      "origin": "own",
+      "features": 5,
+      "share": 0.016
+    },
+    {
+      "group": "Importe",
+      "origin": "own",
+      "features": 2,
+      "share": 0.0125
+    },
+    {
+      "group": "Dispositivo",
+      "origin": "basic",
+      "features": 4,
+      "share": 0.0091
+    },
+    {
+      "group": "Uso del dispositivo",
+      "origin": "own",
+      "features": 1,
+      "share": 0.0068
+    },
+    {
+      "group": "Ausencia",
+      "origin": "own",
+      "features": 2,
+      "share": 0.0018
+    }
+  ],
+  "opaque_share": 0.7435,
+  "alerts": {
+    "alerts": 2200,
+    "true_positives": 1220,
+    "false_positives": 980,
+    "false_negatives": 1057,
+    "true_negatives": 58328,
+    "precision": 0.5545,
+    "recall": 0.5358,
+    "f1": 0.545,
+    "false_positive_rate": 0.0165,
+    "amount_recall": 0.4878
+  },
+  "errors": {
+    "found": {
+      "transactions": 1220,
+      "amount": 171054.6802,
+      "median_amount": 59.636,
+      "median_probability": 0.867
+    },
+    "missed": {
+      "transactions": 1057,
+      "amount": 179599.0817,
+      "median_amount": 72.0,
+      "median_probability": 0.0581,
+      "below_median_risk": 91,
+      "found_with_double_capacity": 327
+    },
+    "false_alarm": {
+      "transactions": 980,
+      "amount": 184295.72,
+      "median_amount": 87.475,
+      "median_probability": 0.3535
+    },
+    "legitimate": {
+      "transactions": 58328,
+      "amount": 7896384.2875,
+      "median_amount": 68.5,
+      "median_probability": 0.0079
+    }
+  },
+  "amounts": [
+    {
+      "group": "Menos de 50",
+      "frauds": 897,
+      "fraud_rate": 0.0452,
+      "mean_probability": 0.0465,
+      "comparable": true,
+      "recall_low": 0.5595,
+      "recall_high": 0.6237,
+      "transactions": 19846,
+      "alert_rate": 0.0438,
+      "recall": 0.592,
+      "false_positive_rate": 0.0178,
+      "precision": 0.611
+    },
+    {
+      "group": "50 a 200",
+      "frauds": 924,
+      "fraud_rate": 0.0292,
+      "mean_probability": 0.0322,
+      "comparable": true,
+      "recall_low": 0.4732,
+      "recall_high": 0.5376,
+      "transactions": 31687,
+      "alert_rate": 0.0263,
+      "recall": 0.5054,
+      "false_positive_rate": 0.0119,
+      "precision": 0.5613
+    },
+    {
+      "group": "200 a 500",
+      "frauds": 286,
+      "fraud_rate": 0.0383,
+      "mean_probability": 0.0478,
+      "comparable": true,
+      "recall_low": 0.4287,
+      "recall_high": 0.5437,
+      "transactions": 7471,
+      "alert_rate": 0.0422,
+      "recall": 0.486,
+      "false_positive_rate": 0.0245,
+      "precision": 0.4413
+    },
+    {
+      "group": "500 o más",
+      "frauds": 170,
+      "fraud_rate": 0.0659,
+      "mean_probability": 0.0683,
+      "comparable": true,
+      "recall_low": 0.4142,
+      "recall_high": 0.5628,
+      "transactions": 2581,
+      "alert_rate": 0.0713,
+      "recall": 0.4882,
+      "false_positive_rate": 0.0419,
+      "precision": 0.4511
+    }
+  ],
+  "fairness": {
+    "Producto": {
+      "groups": [
+        {
+          "group": "W",
+          "frauds": 928,
+          "fraud_rate": 0.0196,
+          "mean_probability": 0.0227,
+          "comparable": true,
+          "recall_low": 0.2304,
+          "recall_high": 0.2866,
+          "transactions": 47332,
+          "alert_rate": 0.015,
+          "recall": 0.2575,
+          "false_positive_rate": 0.0101,
+          "precision": 0.3366
+        },
+        {
+          "group": "C",
+          "frauds": 974,
+          "fraud_rate": 0.1429,
+          "mean_probability": 0.1459,
+          "comparable": true,
+          "recall_low": 0.7182,
+          "recall_high": 0.7727,
+          "transactions": 6818,
+          "alert_rate": 0.1597,
+          "recall": 0.7464,
+          "false_positive_rate": 0.0619,
+          "precision": 0.6676
+        },
+        {
+          "group": "R",
+          "frauds": 147,
+          "fraud_rate": 0.0473,
+          "mean_probability": 0.0581,
+          "comparable": true,
+          "recall_low": 0.7236,
+          "recall_high": 0.8531,
+          "transactions": 3107,
+          "alert_rate": 0.0573,
+          "recall": 0.7959,
+          "false_positive_rate": 0.0206,
+          "precision": 0.6573
+        },
+        {
+          "group": "S",
+          "frauds": 113,
+          "fraud_rate": 0.0456,
+          "mean_probability": 0.0409,
+          "comparable": true,
+          "recall_low": 0.5096,
+          "recall_high": 0.6873,
+          "transactions": 2478,
+          "alert_rate": 0.0331,
+          "recall": 0.6018,
+          "false_positive_rate": 0.0059,
+          "precision": 0.8293
+        },
+        {
+          "group": "H",
+          "frauds": 115,
+          "fraud_rate": 0.0622,
+          "mean_probability": 0.0667,
+          "comparable": true,
+          "recall_low": 0.5086,
+          "recall_high": 0.6849,
+          "transactions": 1850,
+          "alert_rate": 0.0762,
+          "recall": 0.6,
+          "false_positive_rate": 0.0415,
+          "precision": 0.4894
+        }
+      ],
+      "recall_gap": 0.5384,
+      "false_positive_gap": 0.056
+    },
+    "Tipo de tarjeta": {
+      "groups": [
+        {
+          "group": "debit",
+          "frauds": 1262,
+          "fraud_rate": 0.0274,
+          "mean_probability": 0.0281,
+          "comparable": true,
+          "recall_low": 0.4056,
+          "recall_high": 0.4601,
+          "transactions": 46086,
+          "alert_rate": 0.0203,
+          "recall": 0.4326,
+          "false_positive_rate": 0.0087,
+          "precision": 0.5833
+        },
+        {
+          "group": "credit",
+          "frauds": 1015,
+          "fraud_rate": 0.0655,
+          "mean_probability": 0.0762,
+          "comparable": true,
+          "recall_low": 0.6344,
+          "recall_high": 0.6924,
+          "transactions": 15497,
+          "alert_rate": 0.0816,
+          "recall": 0.664,
+          "false_positive_rate": 0.0407,
+          "precision": 0.5332
+        },
+        {
+          "group": "Sin dato",
+          "frauds": 0,
+          "fraud_rate": 0.0,
+          "mean_probability": 0.0166,
+          "comparable": false,
+          "recall_low": null,
+          "recall_high": null,
+          "transactions": 2,
+          "alert_rate": 0.0,
+          "recall": 0.0,
+          "false_positive_rate": 0.0,
+          "precision": 0.0
+        }
+      ],
+      "recall_gap": 0.2314,
+      "false_positive_gap": 0.032
+    },
+    "Dispositivo": {
+      "groups": [
+        {
+          "group": "Sin dato",
+          "frauds": 973,
+          "fraud_rate": 0.0203,
+          "mean_probability": 0.0234,
+          "comparable": true,
+          "recall_low": 0.2513,
+          "recall_high": 0.3075,
+          "transactions": 47934,
+          "alert_rate": 0.0158,
+          "recall": 0.2785,
+          "false_positive_rate": 0.0103,
+          "precision": 0.358
+        },
+        {
+          "group": "desktop",
+          "frauds": 571,
+          "fraud_rate": 0.0733,
+          "mean_probability": 0.081,
+          "comparable": true,
+          "recall_low": 0.7398,
+          "recall_high": 0.8081,
+          "transactions": 7792,
+          "alert_rate": 0.0821,
+          "recall": 0.7758,
+          "false_positive_rate": 0.0273,
+          "precision": 0.6922
+        },
+        {
+          "group": "mobile",
+          "frauds": 733,
+          "fraud_rate": 0.1251,
+          "mean_probability": 0.1238,
+          "comparable": true,
+          "recall_low": 0.6559,
+          "recall_high": 0.7227,
+          "transactions": 5859,
+          "alert_rate": 0.1371,
+          "recall": 0.6903,
+          "false_positive_rate": 0.0579,
+          "precision": 0.6301
+        }
+      ],
+      "recall_gap": 0.4973,
+      "false_positive_gap": 0.0476
+    },
+    "Email del comprador": {
+      "groups": [
+        {
+          "group": "gmail.com",
+          "frauds": 1073,
+          "fraud_rate": 0.0452,
+          "mean_probability": 0.0498,
+          "comparable": true,
+          "recall_low": 0.5321,
+          "recall_high": 0.5914,
+          "transactions": 23728,
+          "alert_rate": 0.0475,
+          "recall": 0.562,
+          "false_positive_rate": 0.0232,
+          "precision": 0.5346
+        },
+        {
+          "group": "Sin dato",
+          "frauds": 318,
+          "fraud_rate": 0.0289,
+          "mean_probability": 0.0294,
+          "comparable": true,
+          "recall_low": 0.3745,
+          "recall_high": 0.4826,
+          "transactions": 10998,
+          "alert_rate": 0.0226,
+          "recall": 0.4277,
+          "false_positive_rate": 0.0106,
+          "precision": 0.5462
+        },
+        {
+          "group": "yahoo.com",
+          "frauds": 228,
+          "fraud_rate": 0.0222,
+          "mean_probability": 0.0225,
+          "comparable": true,
+          "recall_low": 0.2671,
+          "recall_high": 0.3878,
+          "transactions": 10251,
+          "alert_rate": 0.0132,
+          "recall": 0.3246,
+          "false_positive_rate": 0.0061,
+          "precision": 0.5481
+        },
+        {
+          "group": "hotmail.com",
+          "frauds": 304,
+          "fraud_rate": 0.0685,
+          "mean_probability": 0.0794,
+          "comparable": true,
+          "recall_low": 0.664,
+          "recall_high": 0.7648,
+          "transactions": 4437,
+          "alert_rate": 0.0809,
+          "recall": 0.7171,
+          "false_positive_rate": 0.0341,
+          "precision": 0.6072
+        },
+        {
+          "group": "anonymous.com",
+          "frauds": 110,
+          "fraud_rate": 0.0297,
+          "mean_probability": 0.0364,
+          "comparable": true,
+          "recall_low": 0.5157,
+          "recall_high": 0.6951,
+          "transactions": 3702,
+          "alert_rate": 0.0324,
+          "recall": 0.6091,
+          "false_positive_rate": 0.0148,
+          "precision": 0.5583
+        },
+        {
+          "group": "Otros",
+          "frauds": 99,
+          "fraud_rate": 0.0274,
+          "mean_probability": 0.0265,
+          "comparable": true,
+          "recall_low": 0.2756,
+          "recall_high": 0.4618,
+          "transactions": 3616,
+          "alert_rate": 0.0216,
+          "recall": 0.3636,
+          "false_positive_rate": 0.0119,
+          "precision": 0.4615
+        },
+        {
+          "group": "aol.com",
+          "frauds": 56,
+          "fraud_rate": 0.019,
+          "mean_probability": 0.0193,
+          "comparable": true,
+          "recall_low": 0.3077,
+          "recall_high": 0.5586,
+          "transactions": 2955,
+          "alert_rate": 0.0115,
+          "recall": 0.4286,
+          "false_positive_rate": 0.0034,
+          "precision": 0.7059
+        },
+        {
+          "group": "comcast.net",
+          "frauds": 32,
+          "fraud_rate": 0.0439,
+          "mean_probability": 0.0502,
+          "comparable": true,
+          "recall_low": 0.6469,
+          "recall_high": 0.9111,
+          "transactions": 729,
+          "alert_rate": 0.0508,
+          "recall": 0.8125,
+          "false_positive_rate": 0.0158,
+          "precision": 0.7027
+        },
+        {
+          "group": "icloud.com",
+          "frauds": 18,
+          "fraud_rate": 0.0273,
+          "mean_probability": 0.0259,
+          "comparable": false,
+          "recall_low": 0.125,
+          "recall_high": 0.5087,
+          "transactions": 660,
+          "alert_rate": 0.0227,
+          "recall": 0.2778,
+          "false_positive_rate": 0.0156,
+          "precision": 0.3333
+        },
+        {
+          "group": "outlook.com",
+          "frauds": 39,
+          "fraud_rate": 0.0766,
+          "mean_probability": 0.0908,
+          "comparable": true,
+          "recall_low": 0.6447,
+          "recall_high": 0.8922,
+          "transactions": 509,
+          "alert_rate": 0.0884,
+          "recall": 0.7949,
+          "false_positive_rate": 0.0298,
+          "precision": 0.6889
+        }
+      ],
+      "recall_gap": 0.4879,
+      "false_positive_gap": 0.0307
+    }
+  },
+  "stability": {
+    "variants": {
+      "seed": {
+        "importance_correlation": 0.9684,
+        "shared_top_features": 0.9,
+        "shared_reasons": 0.7929,
+        "shared_groups": 0.9011,
+        "same_main_group": 0.935,
+        "median_probability_change": 0.036
+      },
+      "earlier": {
+        "importance_correlation": 0.9787,
+        "shared_top_features": 0.9,
+        "shared_reasons": 0.8259,
+        "shared_groups": 0.8848,
+        "same_main_group": 0.9318,
+        "median_probability_change": 0.0443
+      }
+    },
+    "weeks": {
+      "23": 0.9981,
+      "24": 0.9984,
+      "25": 0.998,
+      "26": 0.9971
+    }
+  },
+  "examples": {
+    "found": {
+      "transaction_id": 3571633,
+      "amount": 82.629,
+      "probability": 0.9997,
+      "reasons": [
+        {
+          "feature": "V258",
+          "label": "V258 (Vesta V)",
+          "description": "Variable derivada por Vesta",
+          "group": "Vesta V",
+          "interpretable": false,
+          "value": 8.0,
+          "contribution": 1.7001,
+          "effect": "sube"
+        },
+        {
+          "feature": "C1",
+          "label": "C1 (Recuentos C)",
+          "description": "Recuento del proveedor; atribuido",
+          "group": "Recuentos C",
+          "interpretable": false,
+          "value": 193.0,
+          "contribution": 1.4725,
+          "effect": "sube"
+        },
+        {
+          "feature": "id_04",
+          "label": "id_04 (Identidad anónima)",
+          "description": "Atributo numérico anonimizado",
+          "group": "Identidad anónima",
+          "interpretable": false,
+          "value": -13.0,
+          "contribution": 0.9391,
+          "effect": "sube"
+        },
+        {
+          "feature": "C11",
+          "label": "C11 (Recuentos C)",
+          "description": "Recuento del proveedor; atribuido",
+          "group": "Recuentos C",
+          "interpretable": false,
+          "value": 156.0,
+          "contribution": 0.8006,
+          "effect": "sube"
+        },
+        {
+          "feature": "V257",
+          "label": "V257 (Vesta V)",
+          "description": "Variable derivada por Vesta",
+          "group": "Vesta V",
+          "interpretable": false,
+          "value": 8.0,
+          "contribution": 0.5555,
+          "effect": "sube"
+        }
+      ]
+    },
+    "false_alarm": {
+      "transaction_id": 3569699,
+      "amount": 130.645,
+      "probability": 0.9982,
+      "reasons": [
+        {
+          "feature": "V258",
+          "label": "V258 (Vesta V)",
+          "description": "Variable derivada por Vesta",
+          "group": "Vesta V",
+          "interpretable": false,
+          "value": 8.0,
+          "contribution": 1.8629,
+          "effect": "sube"
+        },
+        {
+          "feature": "C1",
+          "label": "C1 (Recuentos C)",
+          "description": "Recuento del proveedor; atribuido",
+          "group": "Recuentos C",
+          "interpretable": false,
+          "value": 8.0,
+          "contribution": 0.6792,
+          "effect": "sube"
+        },
+        {
+          "feature": "V257",
+          "label": "V257 (Vesta V)",
+          "description": "Variable derivada por Vesta",
+          "group": "Vesta V",
+          "interpretable": false,
+          "value": 8.0,
+          "contribution": 0.6466,
+          "effect": "sube"
+        },
+        {
+          "feature": "C13",
+          "label": "C13 (Recuentos C)",
+          "description": "Recuento del proveedor; atribuido",
+          "group": "Recuentos C",
+          "interpretable": false,
+          "value": 0.0,
+          "contribution": 0.5934,
+          "effect": "sube"
+        },
+        {
+          "feature": "V201",
+          "label": "V201 (Vesta V)",
+          "description": "Variable derivada por Vesta",
+          "group": "Vesta V",
+          "interpretable": false,
+          "value": 8.0,
+          "contribution": 0.4672,
+          "effect": "sube"
+        }
+      ]
+    },
+    "missed": {
+      "transaction_id": 3571377,
+      "amount": 100.0,
+      "probability": 0.0581,
+      "reasons": [
+        {
+          "feature": "C13",
+          "label": "C13 (Recuentos C)",
+          "description": "Recuento del proveedor; atribuido",
+          "group": "Recuentos C",
+          "interpretable": false,
+          "value": 0.0,
+          "contribution": 0.8347,
+          "effect": "sube"
+        },
+        {
+          "feature": "C14",
+          "label": "C14 (Recuentos C)",
+          "description": "Recuento del proveedor; atribuido",
+          "group": "Recuentos C",
+          "interpretable": false,
+          "value": 0.0,
+          "contribution": 0.6465,
+          "effect": "sube"
+        },
+        {
+          "feature": "emails_match",
+          "label": "Mismo dominio en ambos emails",
+          "description": "1 si comprador y destinatario usan el mismo dominio",
+          "group": "Email",
+          "interpretable": true,
+          "value": 0.0,
+          "contribution": -0.3906,
+          "effect": "baja"
+        },
+        {
+          "feature": "device_count_24h",
+          "label": "Operaciones del dispositivo en 24 h",
+          "description": "Operaciones del dispositivo en las 24 horas anteriores",
+          "group": "Uso del dispositivo",
+          "interpretable": true,
+          "value": 0.0,
+          "contribution": 0.2005,
+          "effect": "sube"
+        },
+        {
+          "feature": "C1",
+          "label": "C1 (Recuentos C)",
+          "description": "Recuento del proveedor; atribuido",
+          "group": "Recuentos C",
+          "interpretable": false,
+          "value": 1.0,
+          "contribution": -0.1713,
+          "effect": "baja"
+        }
+      ]
+    }
+  }
+}

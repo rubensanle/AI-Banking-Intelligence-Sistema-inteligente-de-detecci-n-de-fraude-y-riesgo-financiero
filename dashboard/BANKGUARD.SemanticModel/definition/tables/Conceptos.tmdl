@@ -1,0 +1,27 @@
+/// Partes del coste simulado.
+table 'Conceptos'
+
+	column 'Orden del concepto'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: item_order
+
+	column 'Concepto de coste'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: item
+		sortByColumn: 'Orden del concepto'
+
+	partition 'Conceptos' = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(
+				        File.Contents(DataFolder & "\conceptos.parquet")
+				    )
+				in
+				    Source
+
+	annotation PBI_ResultType = Table

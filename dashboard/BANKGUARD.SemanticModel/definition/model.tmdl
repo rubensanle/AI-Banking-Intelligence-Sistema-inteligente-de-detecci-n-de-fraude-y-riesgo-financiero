@@ -1,0 +1,25 @@
+model Model
+	culture: es-ES
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: es-ES
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["DataFolder", "Operaciones", "Calendario", "Tarjeta", "Dispositivo", "Email", "Periodo", "Riesgo", "Factores", "Semanas", "Umbrales", "Reglas", "Escenario", "Capacidad", "Matriz", "Conceptos"]
+
+ref table 'Operaciones'
+ref table 'Calendario'
+ref table 'Tarjeta'
+ref table 'Dispositivo'
+ref table 'Email'
+ref table 'Periodo'
+ref table 'Riesgo'
+ref table 'Factores'
+ref table 'Semanas'
+ref table 'Umbrales'
+ref table 'Reglas'
+ref table 'Escenario'
+ref table 'Capacidad'
+ref table 'Matriz'
+ref table 'Conceptos'

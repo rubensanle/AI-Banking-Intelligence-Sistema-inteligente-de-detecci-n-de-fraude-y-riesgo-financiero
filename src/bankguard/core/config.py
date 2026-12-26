@@ -54,6 +54,30 @@ class DatabaseSettings(BaseModel):
     admin_password: SecretStr | None = None
 
 
+class AssistantSettings(BaseModel):
+    """Language model of the assistant."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
+
+    # Optional: without it, the library of Anthropic looks for its own credentials.
+    api_key: SecretStr | None = None
+    model: str = "claude-opus-5-6"
+    effort: Literal["low", "medium", "high"] = "medium"
+    max_tokens: int = Field(default=16_000, ge=1_000, le=64_000)
+
+
+class ApiSettings(BaseModel):
+    """Address and limits of the API."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
+
+    host: str = "127.0.0.1"
+    port: int = Field(default=8000, ge=1, le=65535)
+    # Required to listen beyond this computer.
+    token: SecretStr | None = Field(default=None, min_length=20)
+    questions_per_minute: int = Field(default=10, ge=1)
+
+
 class Settings(BaseSettings):
     """Validated application settings.
 
@@ -80,6 +104,8 @@ class Settings(BaseSettings):
     data_dir: Path = Path("data")
     artifacts_dir: Path = Path("artifacts")
     database: DatabaseSettings = DatabaseSettings()
+    assistant: AssistantSettings = AssistantSettings()
+    api: ApiSettings = ApiSettings()
 
     @model_validator(mode="after")
     def _anchor_relative_paths(self) -> Self:

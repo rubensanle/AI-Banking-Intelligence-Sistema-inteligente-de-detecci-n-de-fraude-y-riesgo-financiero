@@ -16,10 +16,10 @@ El proyecto se desarrolla por fases. Esta tabla refleja lo que existe hoy, no lo
 | 2 | Ingeniería de datos y SQL | Completada |
 | 3 | Feature engineering | Completada |
 | 4 | Modelos baseline | Completada |
-| 5 | Optimización, umbrales y análisis económico | Pendiente |
-| 6 | Explicabilidad y gobernanza | Pendiente |
-| 7 | Dashboard de Power BI | Pendiente |
-| 8 | Asistente LLM | Pendiente |
+| 5 | Optimización, umbrales y análisis económico | Completada |
+| 6 | Explicabilidad y gobernanza | Completada |
+| 7 | Dashboard de Power BI | Completada |
+| 8 | Asistente LLM | Completada, a falta de evaluar respuestas reales del LLM |
 | 9 | MLOps, testing y despliegue | Pendiente |
 | 10 | Presentación final | Pendiente |
 
@@ -73,8 +73,37 @@ Es una comparación entre variables, no el rendimiento de un modelo. Detalle en 
 - Equilibrar las clases no mejora el orden y distorsiona las probabilidades.
 - Su punto débil son las operaciones sin datos del dispositivo.
 
-Se mide con semanas posteriores al entrenamiento. La partición de prueba sigue reservada para el modelo
-final. Detalle en la [evaluación de los modelos](docs/reports/baseline_models.md).
+Se mide con semanas posteriores al entrenamiento. Detalle en la [evaluación de los modelos](docs/reports/baseline_models.md).
+
+## Qué consigue el modelo final
+
+![Fraudes de cada día y detectados con 100 revisiones](docs/figures/models/final_days.png)
+
+Examinado una sola vez, con cuatro semanas que no influyeron en ninguna decisión:
+
+- XGBoost alcanza una PR-AUC de 0,575 (al azar sería 0,037).
+- Con 100 revisiones al día detecta el 53,6 % de los fraudes; el 55,5 % de las alertas es fraude.
+- Sus probabilidades son fiables: predice de media un 4,0 % y ocurre un 3,7 %.
+- El 74,4 % del peso de sus decisiones procede de variables sin significado publicado. Es su mayor límite.
+
+Detalle en el [informe del modelo](docs/reports/final_model.md), la [Model Card](docs/MODEL_CARD.md), las
+[explicaciones y errores](docs/reports/explainability.md) y la [gobernanza](docs/governance.md).
+
+## Dashboard
+
+![Resumen ejecutivo del dashboard de Power BI](docs/figures/dashboard/resumen.jpg)
+
+Cuatro páginas de Power BI para negocio. Los costes son supuestos y el estado de las revisiones es simulado.
+Ver [cómo abrirlo](dashboard/README.md), el [diccionario de KPIs](docs/kpi_dictionary.md) y el
+[informe ejecutivo](docs/reports/executive_report.md).
+
+## Asistente
+
+Responde en español con ocho consultas predefinidas. El modelo de lenguaje no accede a la base de datos, no
+ejecuta SQL y no puede bloquear operaciones. Cada cifra de la respuesta se comprueba con los resultados.
+
+La API, las consultas y los controles están probados. **Falta evaluar las respuestas de un modelo de
+lenguaje real,** porque requiere credenciales: ver la [evaluación](docs/reports/assistant_evaluation.md).
 
 ## Puesta en marcha
 
@@ -98,7 +127,14 @@ uv run bankguard features
 uv run bankguard feature-report
 uv run bankguard train-baselines
 uv run bankguard baseline-report
+uv run bankguard tune
+uv run bankguard train-candidates
+uv run bankguard selection-report
+uv run bankguard train-final
+uv run bankguard explain-report
 ```
+
+`tune` tarda más de una hora y es opcional: sus resultados están en `configs/tuned_parameters.json`.
 
 Para el almacén analítico hace falta [Docker](https://docs.docker.com/get-started/get-docker/):
 
@@ -106,12 +142,31 @@ Para el almacén analítico hace falta [Docker](https://docs.docker.com/get-star
 uv run bankguard init-env
 docker compose up -d --wait
 uv run bankguard load
+uv run bankguard publish
 uv run bankguard transform
 uv run bankguard warehouse-report
+uv run bankguard dashboard
 ```
 
 PostgreSQL queda en `127.0.0.1:5433`, accesible solo desde este equipo. Para detenerlo sin perder los
 datos: `docker compose stop`.
+
+Para la API y la interfaz, cada orden en su terminal:
+
+```powershell
+uv run bankguard serve
+```
+
+```powershell
+uv run bankguard app
+```
+
+La API queda en <http://127.0.0.1:8000/docs> y la interfaz, en <http://127.0.0.1:8501>. Para preguntar al
+asistente hacen falta credenciales de la API de Claude, y cada pregunta tiene un coste:
+
+```powershell
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+```
 
 **Windows y rutas largas.** Si el repositorio está en una ruta larga y Windows no tiene activadas
 las rutas largas, coloca el entorno virtual fuera del proyecto antes de `uv sync`:
@@ -142,19 +197,29 @@ Este valor afecta a todos los proyectos de uv de tu usuario; si tienes varios, u
 | Medir, seleccionar y documentar las variables | `uv run bankguard feature-report` |
 | Entrenar los modelos de referencia (unos 15 minutos) | `uv run bankguard train-baselines` |
 | Evaluarlos y documentarlos | `uv run bankguard baseline-report` |
+| Buscar los ajustes de los modelos (más de una hora) | `uv run bankguard tune` |
+| Entrenar los candidatos | `uv run bankguard train-candidates` |
+| Documentar la elección | `uv run bankguard selection-report` |
+| Entrenar y examinar el modelo final | `uv run bankguard train-final` |
+| Explicar el modelo y generar la Model Card | `uv run bankguard explain-report` |
 | Crear `.env` con contraseñas aleatorias | `uv run bankguard init-env` |
 | Cargar los datos en PostgreSQL | `uv run bankguard load` |
+| Publicar el modelo en PostgreSQL | `uv run bankguard publish` |
 | Construir y comprobar los modelos dbt | `uv run bankguard transform` |
 | Ejecutar las consultas documentadas | `uv run bankguard warehouse-report` |
+| Generar el proyecto de Power BI | `uv run bankguard dashboard` |
+| Arrancar la API | `uv run bankguard serve` |
+| Arrancar la interfaz web | `uv run bankguard app` |
+| Evaluar el asistente (`--live` usa la API de Claude) | `uv run bankguard evaluate-assistant` |
 | Generar el PDF | `uv run python scripts/build_docs.py` |
-| Añadir las dependencias de una fase | `uv sync --group ml` |
 
 ## Estructura
 
 ```text
-src/bankguard/    paquete de la plataforma (hoy: core, data, eda, features, models, warehouse
-                  y CLI)
+src/bankguard/    paquete de la plataforma: datos, variables, modelos, explicaciones, almacén,
+                  dashboard, servicios, asistente, API, interfaz y CLI
 warehouse/        proyecto dbt: modelos y tests SQL
+dashboard/        proyecto de Power BI, sin datos
 sql/              esquema inicial y consultas analíticas
 docker/           imagen de PostgreSQL con sus roles
 notebooks/        análisis razonados que importan del paquete

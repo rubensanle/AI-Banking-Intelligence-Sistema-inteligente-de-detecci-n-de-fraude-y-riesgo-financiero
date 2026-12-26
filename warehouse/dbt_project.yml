@@ -13,6 +13,12 @@ vars:
   new_client_high_amount: 200
   velocity_window_seconds: 3600
   velocity_previous_transactions: 2
+  # Risk levels, from the calibrated probability. Proposed with the validation period.
+  critical_risk: 0.5
+  high_risk: 0.2
+  medium_risk: 0.05
+  # Transactions reviewed each day unless the user chooses another number.
+  daily_capacity: 100
 
 models:
   bankguard:

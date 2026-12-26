@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "BANKGUARD"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "36a47e28-c01c-5982-8628-e6763a354b7a"
+  }
+}

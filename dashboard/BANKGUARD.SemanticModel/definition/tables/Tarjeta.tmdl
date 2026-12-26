@@ -1,0 +1,30 @@
+/// Red y tipo de la tarjeta.
+table 'Tarjeta'
+
+	column 'Clave'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: card_key
+
+	column 'Red'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: card_network
+
+	column 'Tipo de tarjeta'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: card_type
+
+	partition 'Tarjeta' = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(
+				        File.Contents(DataFolder & "\tarjeta.parquet")
+				    )
+				in
+				    Source
+
+	annotation PBI_ResultType = Table

@@ -1,0 +1,28 @@
+# Simulated economic assumptions. None of these figures comes from the dataset or from a
+# bank: the data only provide the amount of each transaction and whether it was fraud.
+# Amounts in USD, the currency of the dataset. Change them to study another business.
+#
+# review_cost       Cost of reviewing one alert, whatever its outcome (10 min at 30 USD/h).
+# false_alarm_cost  Nuisance of stopping a legitimate customer: calls, lost sales, churn.
+# fraud_fee         Fixed cost of handling each fraud, added to its amount.
+# recovered_share   Share of the loss that is avoided when a fraud is reviewed in time.
+base:
+  review_cost: 5
+  false_alarm_cost: 10
+  fraud_fee: 20
+  recovered_share: 0.9
+expensive_review:
+  review_cost: 15
+  false_alarm_cost: 10
+  fraud_fee: 20
+  recovered_share: 0.9
+high_friction:
+  review_cost: 5
+  false_alarm_cost: 40
+  fraud_fee: 20
+  recovered_share: 0.9
+partial_recovery:
+  review_cost: 5
+  false_alarm_cost: 10
+  fraud_fee: 20
+  recovered_share: 0.5

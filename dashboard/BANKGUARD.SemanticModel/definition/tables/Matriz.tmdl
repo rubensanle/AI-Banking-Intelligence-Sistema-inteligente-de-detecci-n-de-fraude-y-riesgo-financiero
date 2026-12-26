@@ -1,0 +1,40 @@
+/// Filas y columnas de la matriz de confusión.
+table 'Matriz'
+
+	column 'Orden real'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: real_order
+
+	column 'Realidad'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: reality
+		sortByColumn: 'Orden real'
+
+	column 'Orden de decisión'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: alert_order
+
+	column 'Decisión'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: decision
+		sortByColumn: 'Orden de decisión'
+
+	partition 'Matriz' = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(
+				        File.Contents(DataFolder & "\matriz.parquet")
+				    )
+				in
+				    Source
+
+	annotation PBI_ResultType = Table

@@ -19,3 +19,11 @@ class DataError(BankGuardError):
 
 class WarehouseError(BankGuardError):
     """PostgreSQL is unreachable, or a load or transformation failed."""
+
+
+class NotFoundError(BankGuardError):
+    """What was asked for does not exist, or the platform has no answer for it."""
+
+
+class AssistantError(BankGuardError):
+    """The language model is not configured, not available or did not answer."""

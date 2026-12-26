@@ -1,0 +1,358 @@
+version: 2
+
+models:
+  - name: dim_risk
+    description: 'Niveles de riesgo y qué se hace en cada uno.'
+    columns:
+      - name: risk_level
+        data_type: text
+        description: 'Nivel de riesgo.'
+        constraints: [{type: not_null}, {type: primary_key}]
+      - name: risk_order
+        data_type: integer
+        description: 'Orden, de mayor a menor riesgo.'
+      - name: minimum_probability
+        data_type: numeric(4, 3)
+        description: 'Probabilidad desde la que se aplica.'
+      - name: action
+        data_type: text
+        description: 'Actuación propuesta.'
+
+  - name: dim_period
+    description: 'Periodos en los que se ha evaluado el modelo y calidad en cada uno.'
+    columns:
+      - name: period
+        data_type: text
+        description: 'Periodo: period_2, period_3, validation o test.'
+        constraints: [{type: not_null}, {type: primary_key}]
+      - name: period_order
+        data_type: integer
+        description: 'Orden cronológico.'
+      - name: period_name
+        data_type: text
+        description: 'Nombre para mostrar.'
+      - name: use
+        data_type: text
+        description: 'Para qué se usó.'
+      - name: first_day
+        data_type: integer
+        description: 'Primer día.'
+      - name: last_day
+        data_type: integer
+        description: 'Último día.'
+      - name: pr_auc
+        data_type: numeric(7, 6)
+        description: 'Calidad del orden: 1 es perfecto y el azar equivale a la tasa de fraude.'
+      - name: pr_auc_low
+        data_type: numeric(7, 6)
+        description: 'Límite inferior del intervalo del 95 %.'
+      - name: pr_auc_high
+        data_type: numeric(7, 6)
+        description: 'Límite superior del intervalo del 95 %.'
+      - name: roc_auc
+        data_type: numeric(7, 6)
+        description: 'Probabilidad de que un fraude puntúe más que una operación legítima.'
+      - name: brier
+        data_type: numeric(7, 6)
+        description: 'Error cuadrático medio de la probabilidad.'
+
+  - name: dim_feature
+    description: 'Variables que usa el modelo.'
+    columns:
+      - name: feature
+        data_type: text
+        description: 'Nombre técnico.'
+        constraints: [{type: not_null}, {type: primary_key}]
+      - name: label
+        data_type: text
+        description: 'Nombre para mostrar.'
+      - name: description
+        data_type: text
+        description: 'Qué mide.'
+      - name: feature_group
+        data_type: text
+        description: 'Grupo.'
+      - name: interpretable
+        data_type: boolean
+        description: 'Falso si su significado no es público.'
+      - name: weight
+        data_type: numeric(7, 6)
+        description: 'Parte del tamaño medio de las contribuciones en el periodo de prueba.'
+
+  - name: dim_scenario
+    description: 'Costes supuestos. No proceden de los datos.'
+    columns:
+      - name: scenario
+        data_type: text
+        description: 'Escenario.'
+        constraints: [{type: not_null}, {type: primary_key}]
+      - name: scenario_name
+        data_type: text
+        description: 'Nombre para mostrar.'
+      - name: review_cost
+        data_type: numeric(10, 2)
+        description: 'Coste de revisar una alerta, en USD.'
+      - name: false_alarm_cost
+        data_type: numeric(10, 2)
+        description: 'Coste de una falsa alarma, en USD.'
+      - name: fraud_fee
+        data_type: numeric(10, 2)
+        description: 'Coste fijo de cada fraude, en USD.'
+      - name: recovered_share
+        data_type: numeric(4, 3)
+        description: 'Parte de la pérdida que evita la revisión.'
+
+  - name: fct_reasons
+    description: 'Las cinco variables que más pesan en las 400 operaciones diarias de mayor riesgo del periodo de prueba.'
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [transaction_id, position]}
+    columns:
+      - name: transaction_id
+        data_type: integer
+        description: 'Operación.'
+        constraints: [{type: not_null}]
+        data_tests:
+          - relationships:
+              arguments: {to: ref('fct_scores'), field: transaction_id}
+      - name: position
+        data_type: integer
+        description: 'Orden de importancia.'
+        constraints: [{type: not_null}]
+      - name: feature
+        data_type: text
+        description: 'Variable.'
+        constraints: [{type: not_null}]
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_feature'), field: feature}
+      - name: label
+        data_type: text
+        description: 'Nombre para mostrar.'
+      - name: feature_group
+        data_type: text
+        description: 'Grupo de la variable.'
+      - name: interpretable
+        data_type: boolean
+        description: 'Falso si su significado no es público.'
+      - name: value
+        data_type: text
+        description: 'Valor en la operación. Vacío si falta.'
+      - name: contribution
+        data_type: numeric(8, 4)
+        description: 'Cuánto sube (positivo) o baja el riesgo, en log-odds.'
+
+  - name: fct_scores
+    description: 'Una fila por operación evaluada con un modelo que no la había visto.'
+    columns:
+      - name: transaction_id
+        data_type: integer
+        description: 'Operación.'
+        constraints: [{type: not_null}, {type: primary_key}]
+      - name: period
+        data_type: text
+        description: 'Periodo: period_2, period_3, validation o test.'
+        constraints: [{type: not_null}]
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_period'), field: period}
+      - name: day_number
+        data_type: integer
+        description: 'Día relativo.'
+        constraints: [{type: not_null}]
+      - name: amount
+        data_type: numeric(12, 3)
+        description: 'Importe.'
+        constraints: [{type: not_null}]
+      - name: is_fraud
+        data_type: boolean
+        description: 'Etiqueta del dataset.'
+        constraints: [{type: not_null}]
+      - name: probability
+        data_type: double precision
+        description: 'Probabilidad calibrada de fraude.'
+        constraints: [{type: not_null}]
+        data_tests:
+          - in_range:
+              arguments: {min_value: 0, max_value: 1}
+      - name: risk_level
+        data_type: text
+        description: 'Nivel de riesgo.'
+        constraints: [{type: not_null}]
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_risk'), field: risk_level}
+      - name: daily_rank
+        data_type: integer
+        description: 'Puesto por riesgo dentro del día. El 1 es el mayor.'
+        constraints: [{type: not_null}]
+      - name: is_alert
+        data_type: boolean
+        description: 'Entra en las 100 revisiones diarias.'
+        constraints: [{type: not_null}]
+      - name: simulated_status
+        data_type: text
+        description: 'Estado de revisión simulado: nadie ha revisado estas operaciones.'
+        constraints: [{type: not_null}]
+        data_tests:
+          - accepted_values:
+              arguments: {values: [Sin revisión, Pendiente, En revisión, Fraude confirmado, Descartada]}
+      - name: main_reasons
+        data_type: text
+        description: 'Las tres razones principales. Vacío fuera de las explicadas.'
+
+  - name: agg_thresholds
+    description: 'Resultado de cada umbral de probabilidad, del 1 % al 99 %.'
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [period, threshold]}
+    columns:
+      - name: period
+        data_type: text
+        description: 'Periodo: period_2, period_3, validation o test.'
+        constraints: [{type: not_null}]
+      - name: threshold
+        data_type: numeric(4, 2)
+        description: 'Probabilidad desde la que hay alerta.'
+        constraints: [{type: not_null}]
+      - name: transactions
+        data_type: integer
+        description: 'Operaciones evaluadas.'
+      - name: alerts
+        data_type: integer
+        description: 'Operaciones con alerta.'
+      - name: true_positives
+        data_type: integer
+        description: 'Alertas que son fraude.'
+      - name: false_positives
+        data_type: integer
+        description: 'Alertas que no lo son.'
+      - name: false_negatives
+        data_type: integer
+        description: 'Fraudes sin alerta.'
+      - name: true_negatives
+        data_type: integer
+        description: 'Operaciones legítimas sin alerta.'
+      - name: alerts_per_day
+        data_type: numeric(8, 1)
+        description: 'Media de alertas al día.'
+      - name: precision
+        quote: true
+        data_type: numeric(7, 6)
+        description: 'Alertas que son fraude. Vacía si no hay alertas.'
+      - name: recall
+        data_type: numeric(7, 6)
+        description: 'Fraudes con alerta.'
+      - name: false_positive_rate
+        data_type: numeric(7, 6)
+        description: 'Operaciones legítimas con alerta.'
+      - name: amount_recall
+        data_type: numeric(7, 6)
+        description: 'Parte del importe defraudado que tiene alerta.'
+
+  - name: agg_capacities
+    description: 'Resultado de revisar un número fijo de operaciones al día.'
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [period, daily_capacity]}
+    columns:
+      - name: period
+        data_type: text
+        description: 'Periodo: period_2, period_3, validation o test.'
+        constraints: [{type: not_null}]
+      - name: daily_capacity
+        data_type: integer
+        description: 'Revisiones al día.'
+        constraints: [{type: not_null}]
+      - name: transactions
+        data_type: integer
+        description: 'Operaciones evaluadas.'
+      - name: alerts
+        data_type: integer
+        description: 'Operaciones con alerta.'
+      - name: true_positives
+        data_type: integer
+        description: 'Alertas que son fraude.'
+      - name: false_positives
+        data_type: integer
+        description: 'Alertas que no lo son.'
+      - name: false_negatives
+        data_type: integer
+        description: 'Fraudes sin alerta.'
+      - name: true_negatives
+        data_type: integer
+        description: 'Operaciones legítimas sin alerta.'
+      - name: alerts_per_day
+        data_type: numeric(8, 1)
+        description: 'Media de alertas al día.'
+      - name: precision
+        quote: true
+        data_type: numeric(7, 6)
+        description: 'Alertas que son fraude. Vacía si no hay alertas.'
+      - name: recall
+        data_type: numeric(7, 6)
+        description: 'Fraudes con alerta.'
+      - name: false_positive_rate
+        data_type: numeric(7, 6)
+        description: 'Operaciones legítimas con alerta.'
+      - name: amount_recall
+        data_type: numeric(7, 6)
+        description: 'Parte del importe defraudado que tiene alerta.'
+
+  - name: agg_model_weeks
+    description: 'Evolución semanal del modelo con 100 revisiones diarias.'
+    columns:
+      - name: week_number
+        data_type: integer
+        description: 'Semana relativa.'
+        constraints: [{type: not_null}, {type: primary_key}]
+      - name: period
+        data_type: text
+        description: 'Periodo: period_2, period_3, validation o test.'
+        constraints: [{type: not_null}]
+      - name: transactions
+        data_type: integer
+        description: 'Operaciones evaluadas.'
+      - name: alerts
+        data_type: integer
+        description: 'Operaciones con alerta.'
+      - name: true_positives
+        data_type: integer
+        description: 'Alertas que son fraude.'
+      - name: false_positives
+        data_type: integer
+        description: 'Alertas que no lo son.'
+      - name: false_negatives
+        data_type: integer
+        description: 'Fraudes sin alerta.'
+      - name: true_negatives
+        data_type: integer
+        description: 'Operaciones legítimas sin alerta.'
+      - name: alerts_per_day
+        data_type: numeric(8, 1)
+        description: 'Media de alertas al día.'
+      - name: precision
+        quote: true
+        data_type: numeric(7, 6)
+        description: 'Alertas que son fraude. Vacía si no hay alertas.'
+      - name: recall
+        data_type: numeric(7, 6)
+        description: 'Fraudes con alerta.'
+      - name: false_positive_rate
+        data_type: numeric(7, 6)
+        description: 'Operaciones legítimas con alerta.'
+      - name: amount_recall
+        data_type: numeric(7, 6)
+        description: 'Parte del importe defraudado que tiene alerta.'
+      - name: mean_probability
+        data_type: numeric(7, 6)
+        description: 'Probabilidad media predicha.'
+      - name: fraud_rate
+        data_type: numeric(7, 6)
+        description: 'Tasa real de fraude.'
+      - name: pr_auc
+        data_type: numeric(7, 6)
+        description: 'Calidad del orden en la semana.'
+      - name: psi
+        data_type: numeric(8, 6)
+        description: 'Cambio de la distribución de la probabilidad respecto a validación.'

@@ -1,0 +1,52 @@
+{
+  "prompt": "1.0",
+  "tools": [
+    "platform_overview",
+    "fraud_by_segment",
+    "riskiest_transactions",
+    "explain_transaction",
+    "important_features",
+    "model_performance",
+    "simulate_threshold",
+    "simulate_capacity"
+  ],
+  "cases": 18,
+  "results": 30,
+  "check": {
+    "figures": 851,
+    "false_alarms": 0,
+    "altered": [
+      {
+        "change": 0.01,
+        "figures": 732,
+        "noticed": 696,
+        "noticed_late": 635
+      },
+      {
+        "change": 0.05,
+        "figures": 834,
+        "noticed": 755,
+        "noticed_late": 630
+      },
+      {
+        "change": 0.1,
+        "figures": 848,
+        "noticed": 774,
+        "noticed_late": 625
+      },
+      {
+        "change": 0.25,
+        "figures": 847,
+        "noticed": 783,
+        "noticed_late": 638
+      },
+      {
+        "change": 0.5,
+        "figures": 838,
+        "noticed": 797,
+        "noticed_late": 656
+      }
+    ]
+  },
+  "live": null
+}

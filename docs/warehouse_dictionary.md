@@ -4,6 +4,26 @@
 
 Tablas de la capa `marts`, la única visible para BI y los servicios.
 
+## agg_capacities
+
+Resultado de revisar un número fijo de operaciones al día.
+
+| Columna | Tipo | Descripción |
+| --- | --- | --- |
+| `period` | text | Periodo: period_2, period_3, validation o test. |
+| `daily_capacity` | integer | Revisiones al día. |
+| `transactions` | integer | Operaciones evaluadas. |
+| `alerts` | integer | Operaciones con alerta. |
+| `true_positives` | integer | Alertas que son fraude. |
+| `false_positives` | integer | Alertas que no lo son. |
+| `false_negatives` | integer | Fraudes sin alerta. |
+| `true_negatives` | integer | Operaciones legítimas sin alerta. |
+| `alerts_per_day` | numeric(8,1) | Media de alertas al día. |
+| `precision` | numeric(7,6) | Alertas que son fraude. Vacía si no hay alertas. |
+| `recall` | numeric(7,6) | Fraudes con alerta. |
+| `false_positive_rate` | numeric(7,6) | Operaciones legítimas con alerta. |
+| `amount_recall` | numeric(7,6) | Parte del importe defraudado que tiene alerta. |
+
 ## agg_daily
 
 Actividad y fraude por día.
@@ -19,6 +39,30 @@ Actividad y fraude por día.
 | `fraud_amount` | numeric(15,3) | Importe de las operaciones fraudulentas. Vacío si no hay etiquetas. |
 | `fraud_rate` | numeric(7,6) | Fraudes entre operaciones etiquetadas. Vacía si no hay etiquetas. |
 | `suspicious` | integer | Operaciones que cumplen al menos una regla. |
+
+## agg_model_weeks
+
+Evolución semanal del modelo con 100 revisiones diarias.
+
+| Columna | Tipo | Descripción |
+| --- | --- | --- |
+| `week_number` | integer | Semana relativa. |
+| `period` | text | Periodo: period_2, period_3, validation o test. |
+| `transactions` | integer | Operaciones evaluadas. |
+| `alerts` | integer | Operaciones con alerta. |
+| `true_positives` | integer | Alertas que son fraude. |
+| `false_positives` | integer | Alertas que no lo son. |
+| `false_negatives` | integer | Fraudes sin alerta. |
+| `true_negatives` | integer | Operaciones legítimas sin alerta. |
+| `alerts_per_day` | numeric(8,1) | Media de alertas al día. |
+| `precision` | numeric(7,6) | Alertas que son fraude. Vacía si no hay alertas. |
+| `recall` | numeric(7,6) | Fraudes con alerta. |
+| `false_positive_rate` | numeric(7,6) | Operaciones legítimas con alerta. |
+| `amount_recall` | numeric(7,6) | Parte del importe defraudado que tiene alerta. |
+| `mean_probability` | numeric(7,6) | Probabilidad media predicha. |
+| `fraud_rate` | numeric(7,6) | Tasa real de fraude. |
+| `pr_auc` | numeric(7,6) | Calidad del orden en la semana. |
+| `psi` | numeric(8,6) | Cambio de la distribución de la probabilidad respecto a validación. |
 
 ## agg_rules
 
@@ -49,6 +93,26 @@ Fraude por categoría, solo con operaciones etiquetadas. Cada segmento las cubre
 | `fraud_amount` | numeric(15,3) | Importe de las operaciones fraudulentas. Vacío si no hay etiquetas. |
 | `fraud_rate` | numeric(7,6) | Fraudes entre operaciones etiquetadas. Vacía si no hay etiquetas. |
 | `lift` | numeric(8,3) | Tasa de fraude dividida entre la tasa global. |
+
+## agg_thresholds
+
+Resultado de cada umbral de probabilidad, del 1 % al 99 %.
+
+| Columna | Tipo | Descripción |
+| --- | --- | --- |
+| `period` | text | Periodo: period_2, period_3, validation o test. |
+| `threshold` | numeric(4,2) | Probabilidad desde la que hay alerta. |
+| `transactions` | integer | Operaciones evaluadas. |
+| `alerts` | integer | Operaciones con alerta. |
+| `true_positives` | integer | Alertas que son fraude. |
+| `false_positives` | integer | Alertas que no lo son. |
+| `false_negatives` | integer | Fraudes sin alerta. |
+| `true_negatives` | integer | Operaciones legítimas sin alerta. |
+| `alerts_per_day` | numeric(8,1) | Media de alertas al día. |
+| `precision` | numeric(7,6) | Alertas que son fraude. Vacía si no hay alertas. |
+| `recall` | numeric(7,6) | Fraudes con alerta. |
+| `false_positive_rate` | numeric(7,6) | Operaciones legítimas con alerta. |
+| `amount_recall` | numeric(7,6) | Parte del importe defraudado que tiene alerta. |
 
 ## dim_card
 
@@ -90,6 +154,94 @@ Dominios de email y empresa a la que pertenecen.
 | --- | --- | --- |
 | `email_domain` | text | Dominio. Desconocido si falta. |
 | `provider` | text | Empresa. Other si no es un gran proveedor. |
+
+## dim_feature
+
+Variables que usa el modelo.
+
+| Columna | Tipo | Descripción |
+| --- | --- | --- |
+| `feature` | text | Nombre técnico. |
+| `label` | text | Nombre para mostrar. |
+| `description` | text | Qué mide. |
+| `feature_group` | text | Grupo. |
+| `interpretable` | boolean | Falso si su significado no es público. |
+| `weight` | numeric(7,6) | Parte del tamaño medio de las contribuciones en el periodo de prueba. |
+
+## dim_period
+
+Periodos en los que se ha evaluado el modelo y calidad en cada uno.
+
+| Columna | Tipo | Descripción |
+| --- | --- | --- |
+| `period` | text | Periodo: period_2, period_3, validation o test. |
+| `period_order` | integer | Orden cronológico. |
+| `period_name` | text | Nombre para mostrar. |
+| `use` | text | Para qué se usó. |
+| `first_day` | integer | Primer día. |
+| `last_day` | integer | Último día. |
+| `pr_auc` | numeric(7,6) | Calidad del orden: 1 es perfecto y el azar equivale a la tasa de fraude. |
+| `pr_auc_low` | numeric(7,6) | Límite inferior del intervalo del 95 %. |
+| `pr_auc_high` | numeric(7,6) | Límite superior del intervalo del 95 %. |
+| `roc_auc` | numeric(7,6) | Probabilidad de que un fraude puntúe más que una operación legítima. |
+| `brier` | numeric(7,6) | Error cuadrático medio de la probabilidad. |
+
+## dim_risk
+
+Niveles de riesgo y qué se hace en cada uno.
+
+| Columna | Tipo | Descripción |
+| --- | --- | --- |
+| `risk_level` | text | Nivel de riesgo. |
+| `risk_order` | integer | Orden, de mayor a menor riesgo. |
+| `minimum_probability` | numeric(4,3) | Probabilidad desde la que se aplica. |
+| `action` | text | Actuación propuesta. |
+
+## dim_scenario
+
+Costes supuestos. No proceden de los datos.
+
+| Columna | Tipo | Descripción |
+| --- | --- | --- |
+| `scenario` | text | Escenario. |
+| `scenario_name` | text | Nombre para mostrar. |
+| `review_cost` | numeric(10,2) | Coste de revisar una alerta, en USD. |
+| `false_alarm_cost` | numeric(10,2) | Coste de una falsa alarma, en USD. |
+| `fraud_fee` | numeric(10,2) | Coste fijo de cada fraude, en USD. |
+| `recovered_share` | numeric(4,3) | Parte de la pérdida que evita la revisión. |
+
+## fct_reasons
+
+Las cinco variables que más pesan en las 400 operaciones diarias de mayor riesgo del periodo de prueba.
+
+| Columna | Tipo | Descripción |
+| --- | --- | --- |
+| `transaction_id` | integer | Operación. |
+| `position` | integer | Orden de importancia. |
+| `feature` | text | Variable. |
+| `label` | text | Nombre para mostrar. |
+| `feature_group` | text | Grupo de la variable. |
+| `interpretable` | boolean | Falso si su significado no es público. |
+| `value` | text | Valor en la operación. Vacío si falta. |
+| `contribution` | numeric(8,4) | Cuánto sube (positivo) o baja el riesgo, en log-odds. |
+
+## fct_scores
+
+Una fila por operación evaluada con un modelo que no la había visto.
+
+| Columna | Tipo | Descripción |
+| --- | --- | --- |
+| `transaction_id` | integer | Operación. |
+| `period` | text | Periodo: period_2, period_3, validation o test. |
+| `day_number` | integer | Día relativo. |
+| `amount` | numeric(12,3) | Importe. |
+| `is_fraud` | boolean | Etiqueta del dataset. |
+| `probability` | double precision | Probabilidad calibrada de fraude. |
+| `risk_level` | text | Nivel de riesgo. |
+| `daily_rank` | integer | Puesto por riesgo dentro del día. El 1 es el mayor. |
+| `is_alert` | boolean | Entra en las 100 revisiones diarias. |
+| `simulated_status` | text | Estado de revisión simulado: nadie ha revisado estas operaciones. |
+| `main_reasons` | text | Las tres razones principales. Vacío fuera de las explicadas. |
 
 ## fct_transactions
 

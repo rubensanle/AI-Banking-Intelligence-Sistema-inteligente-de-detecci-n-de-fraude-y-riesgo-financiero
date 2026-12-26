@@ -8,3 +8,17 @@ sources:
         description: 'Una fila por operación, de train y test.'
       - name: identities
         description: 'Datos del dispositivo, disponibles en parte de las operaciones.'
+      - name: predictions
+        description: 'Probabilidad de fraude de las operaciones evaluadas.'
+      - name: reasons
+        description: 'Variables que más pesan en las operaciones de mayor riesgo del periodo de prueba.'
+      - name: features
+        description: 'Variables del modelo.'
+      - name: model_periods
+        description: 'Métricas del modelo en cada periodo.'
+      - name: model_weeks
+        description: 'Métricas del modelo en cada semana.'
+      - name: scenarios
+        description: 'Costes supuestos.'
+      - name: publications
+        description: 'Publicaciones del modelo.'

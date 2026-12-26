@@ -6,7 +6,13 @@ from pathlib import Path
 
 import pytest
 
-from bankguard.core.config import PROJECT_ROOT_VARIABLE, DatabaseSettings, Settings
+from bankguard.core.config import (
+    PROJECT_ROOT_VARIABLE,
+    ApiSettings,
+    AssistantSettings,
+    DatabaseSettings,
+    Settings,
+)
 
 
 def is_ignored(root: Path, path: str) -> bool:
@@ -46,7 +52,15 @@ def test_env_example_only_documents_existing_settings(repository_root: Path) -> 
     names = {line.lstrip("# ").split("=")[0] for line in lines if "BANKGUARD_" in line}
 
     settings = {f"BANKGUARD_{field}".upper() for field in Settings.model_fields}
-    settings |= {f"BANKGUARD_DATABASE__{f}".upper() for f in DatabaseSettings.model_fields}
+    settings |= {
+        f"BANKGUARD_{group}__{field}".upper()
+        for group, model in (
+            ("database", DatabaseSettings),
+            ("assistant", AssistantSettings),
+            ("api", ApiSettings),
+        )
+        for field in model.model_fields
+    }
 
     assert names
     assert names <= settings

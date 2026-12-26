@@ -1,0 +1,31 @@
+relationship operaciones-calendario
+	fromColumn: 'Operaciones'.'Día de la operación'
+	toColumn: 'Calendario'.'Día'
+
+relationship operaciones-tarjeta
+	fromColumn: 'Operaciones'.'Clave de tarjeta'
+	toColumn: 'Tarjeta'.'Clave'
+
+relationship operaciones-dispositivo
+	fromColumn: 'Operaciones'.'Clave de dispositivo'
+	toColumn: 'Dispositivo'.'Clave'
+
+relationship operaciones-email
+	fromColumn: 'Operaciones'.'Clave de email'
+	toColumn: 'Email'.'Dominio'
+
+relationship operaciones-periodo
+	fromColumn: 'Operaciones'.'Clave de periodo'
+	toColumn: 'Periodo'.'Clave'
+
+relationship operaciones-riesgo
+	fromColumn: 'Operaciones'.'Clave de riesgo'
+	toColumn: 'Riesgo'.'Nivel de riesgo'
+
+relationship factores-operaciones
+	fromColumn: 'Factores'.'Operación'
+	toColumn: 'Operaciones'.'Operación'
+
+relationship umbrales-periodo
+	fromColumn: 'Umbrales'.'Clave de periodo'
+	toColumn: 'Periodo'.'Clave'

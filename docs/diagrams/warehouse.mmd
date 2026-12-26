@@ -1,12 +1,13 @@
 flowchart LR
-    RAW["<b>raw</b><br/>transactions<br/>identities<br/>loads"]
+    RAW["<b>raw</b><br/>transactions<br/>identities<br/>loads<br/>predicciones y razones<br/>del modelo"]
     STG["<b>staging</b><br/>stg_transactions<br/>stg_identities"]
     INT["<b>intermediate</b><br/>int_transactions<br/>int_transaction_rules"]
-    DIM["<b>marts: dimensiones</b><br/>dim_day · dim_card<br/>dim_device<br/>dim_email_domain"]
-    FCT["<b>marts: hechos</b><br/>fct_transactions"]
-    AGG["<b>marts: agregados</b><br/>agg_daily<br/>agg_segments<br/>agg_rules"]
+    DIM["<b>marts: dimensiones</b><br/>dim_day · dim_card<br/>dim_device<br/>dim_email_domain<br/>dim_period · dim_risk<br/>dim_feature · dim_scenario"]
+    FCT["<b>marts: hechos</b><br/>fct_transactions<br/>fct_scores<br/>fct_reasons"]
+    AGG["<b>marts: agregados</b><br/>agg_daily<br/>agg_segments<br/>agg_rules<br/>agg_thresholds<br/>agg_capacities<br/>agg_model_weeks"]
     RAW --> STG --> INT
     INT --> DIM
+    RAW -->|"modelo"| FCT
     INT --> FCT --> AGG
     classDef box fill:#e3f1ec,stroke:#2f7d62
     classDef serve fill:#e6eef7,stroke:#1f4e79

@@ -1,0 +1,379 @@
+/// Una fila por operación con etiqueta.
+table 'Operaciones'
+
+	/// Operaciones con etiqueta en el periodo elegido.
+	measure 'Total de operaciones' =
+			COUNTROWS(Operaciones)
+		formatString: #,0
+		displayFolder: 1. Volumen
+
+	/// Operaciones etiquetadas como fraude.
+	measure 'Fraudes' =
+			CALCULATE([Total de operaciones], KEEPFILTERS(Operaciones[Es fraude] = 1))
+		formatString: #,0
+		displayFolder: 1. Volumen
+
+	/// Fraudes entre el total de operaciones.
+	measure 'Tasa de fraude' =
+			DIVIDE([Fraudes], [Total de operaciones])
+		formatString: 0.0%
+		displayFolder: 1. Volumen
+
+	/// Suma de los importes.
+	measure 'Importe total' =
+			SUM(Operaciones[Importe])
+		formatString: #,0 \U\S\D
+		displayFolder: 1. Volumen
+
+	/// Suma de los importes de los fraudes, detectados o no.
+	measure 'Importe defraudado' =
+			CALCULATE([Importe total], KEEPFILTERS(Operaciones[Es fraude] = 1))
+		formatString: #,0 \U\S\D
+		displayFolder: 1. Volumen
+
+	/// Operaciones que cumplen alguna de las cuatro reglas sencillas. No es el modelo.
+	measure 'Operaciones sospechosas' =
+			CALCULATE([Total de operaciones], KEEPFILTERS(Operaciones[Cumple una regla] = 1))
+		formatString: #,0
+		displayFolder: 1. Volumen
+
+	/// Operaciones con predicción de un modelo que no las había visto.
+	measure 'Operaciones evaluadas' =
+			CALCULATE([Total de operaciones], KEEPFILTERS(Operaciones[Puesto del día] >= 1))
+		formatString: #,0
+		displayFolder: 2. Modelo
+
+	/// Revisiones al día elegidas en el filtro. Por defecto, 100.
+	measure 'Capacidad diaria' =
+			SELECTEDVALUE(Capacidad[Revisiones al día], 100)
+		formatString: #,0
+		displayFolder: 2. Modelo
+
+	/// Operaciones de mayor riesgo de cada día, hasta llenar la capacidad.
+	measure 'Alertas' =
+			VAR Capacidad = [Capacidad diaria]
+			RETURN
+			    CALCULATE(
+			        [Total de operaciones],
+			        KEEPFILTERS(
+			            Operaciones[Puesto del día] >= 1 && Operaciones[Puesto del día] <= Capacidad
+			        )
+			    )
+		formatString: #,0
+		displayFolder: 2. Modelo
+
+	/// Fraudes que reciben una alerta.
+	measure 'Fraudes detectados' =
+			VAR Capacidad = [Capacidad diaria]
+			RETURN
+			    CALCULATE(
+			        [Fraudes],
+			        KEEPFILTERS(
+			            Operaciones[Puesto del día] >= 1 && Operaciones[Puesto del día] <= Capacidad
+			        )
+			    )
+		formatString: #,0
+		displayFolder: 2. Modelo
+
+	/// Alertas sobre operaciones legítimas.
+	measure 'Falsas alarmas' =
+			[Alertas] - [Fraudes detectados]
+		formatString: #,0
+		displayFolder: 2. Modelo
+
+	/// Fraudes entre las operaciones evaluadas.
+	measure 'Fraudes evaluados' =
+			CALCULATE([Fraudes], KEEPFILTERS(Operaciones[Puesto del día] >= 1))
+		formatString: #,0
+		displayFolder: 2. Modelo
+
+	/// Fraudes evaluados que no reciben alerta.
+	measure 'Fraudes no detectados' =
+			[Fraudes evaluados] - [Fraudes detectados]
+		formatString: #,0
+		displayFolder: 2. Modelo
+
+	/// Fraudes detectados entre todos los fraudes evaluados (recall).
+	measure 'Tasa de detección' =
+			DIVIDE([Fraudes detectados], [Fraudes evaluados])
+		formatString: 0.0%
+		displayFolder: 2. Modelo
+
+	/// Alertas que resultan ser fraude.
+	measure 'Precisión' =
+			DIVIDE([Fraudes detectados], [Alertas])
+		formatString: 0.0%
+		displayFolder: 2. Modelo
+
+	/// Alertas entre las operaciones evaluadas.
+	measure 'Tasa de alertas' =
+			DIVIDE([Alertas], [Operaciones evaluadas])
+		formatString: 0.0%
+		displayFolder: 2. Modelo
+
+	/// Operaciones legítimas que reciben una alerta.
+	measure 'Tasa de falsos positivos' =
+			DIVIDE([Falsas alarmas], [Operaciones evaluadas] - [Fraudes evaluados])
+		formatString: 0.0%
+		displayFolder: 2. Modelo
+
+	/// Calidad del orden por riesgo: 1 es perfecto y el azar equivale a la tasa de fraude. Se calcula en Python para cada periodo completo y no cambia con otros filtros.
+	measure 'PR-AUC' =
+			IF(HASONEVALUE(Periodo[Periodo]), MAX(Periodo[PR-AUC del periodo]))
+		formatString: #,0.000
+		displayFolder: 2. Modelo
+
+	/// Importe de los fraudes que reciben una alerta.
+	measure 'Importe defraudado detectado' =
+			VAR Capacidad = [Capacidad diaria]
+			RETURN
+			    CALCULATE(
+			        [Importe defraudado],
+			        KEEPFILTERS(
+			            Operaciones[Puesto del día] >= 1 && Operaciones[Puesto del día] <= Capacidad
+			        )
+			    )
+		formatString: #,0 \U\S\D
+		displayFolder: 2. Modelo
+
+	/// Importe de los fraudes entre las operaciones evaluadas.
+	measure 'Importe defraudado evaluado' =
+			CALCULATE([Importe defraudado], KEEPFILTERS(Operaciones[Puesto del día] >= 1))
+		formatString: #,0 \U\S\D
+		displayFolder: 2. Modelo
+
+	/// Importe y gestión de los fraudes, menos lo que evita la revisión. Simulada.
+	measure 'Pérdida estimada por fraude' =
+			VAR Gestion = SELECTEDVALUE(Escenario[Gestión de un fraude], 20)
+			VAR Evitada = SELECTEDVALUE(Escenario[Pérdida evitada], 0.9)
+			VAR SinRevisar = [Importe defraudado evaluado] + Gestion * [Fraudes evaluados]
+			VAR Revisado = [Importe defraudado detectado] + Gestion * [Fraudes detectados]
+			RETURN
+			    SinRevisar - Evitada * Revisado
+		formatString: #,0 \U\S\D
+		displayFolder: 3. Costes simulados
+
+	/// Alertas por el coste supuesto de revisar cada una.
+	measure 'Coste de revisión' =
+			SELECTEDVALUE(Escenario[Revisar una alerta], 5) * [Alertas]
+		formatString: #,0 \U\S\D
+		displayFolder: 3. Costes simulados
+
+	/// Falsas alarmas por el coste supuesto de cada una.
+	measure 'Coste de falsas alarmas' =
+			SELECTEDVALUE(Escenario[Falsa alarma], 10) * [Falsas alarmas]
+		formatString: #,0 \U\S\D
+		displayFolder: 3. Costes simulados
+
+	/// Pérdida por fraude, revisiones y falsas alarmas.
+	measure 'Coste total simulado' =
+			[Pérdida estimada por fraude] + [Coste de revisión] + [Coste de falsas alarmas]
+		formatString: #,0 \U\S\D
+		displayFolder: 3. Costes simulados
+
+	/// Lo que costaría el fraude si nadie revisara nada.
+	measure 'Coste sin revisar' =
+			[Importe defraudado evaluado] + SELECTEDVALUE(Escenario[Gestión de un fraude], 20) * [Fraudes evaluados]
+		formatString: #,0 \U\S\D
+		displayFolder: 3. Costes simulados
+
+	/// Por debajo del 100 %, revisar compensa en el escenario elegido.
+	measure 'Coste frente a no revisar' =
+			DIVIDE([Coste total simulado], [Coste sin revisar])
+		formatString: 0.0%
+		displayFolder: 3. Costes simulados
+
+	/// Recuento de cada celda de la matriz de confusión.
+	measure 'Celda de la matriz' =
+			VAR Realidad = SELECTEDVALUE(Matriz[Realidad])
+			VAR Decision = SELECTEDVALUE(Matriz[Decisión])
+			RETURN
+			    SWITCH(
+			        TRUE(),
+			        Realidad = "Fraude" && Decision = "Con alerta", [Fraudes detectados],
+			        Realidad = "Fraude" && Decision = "Sin alerta", [Fraudes no detectados],
+			        Realidad = "Legítima" && Decision = "Con alerta", [Falsas alarmas],
+			        Realidad = "Legítima" && Decision = "Sin alerta",
+			            [Operaciones evaluadas] - [Fraudes evaluados] - [Falsas alarmas]
+			    )
+		formatString: #,0
+		displayFolder: 4. Apoyo
+
+	/// Reparte el coste simulado en sus partes y lo compara con no revisar.
+	measure 'Coste por concepto' =
+			SWITCH(
+			    SELECTEDVALUE(Conceptos[Concepto de coste]),
+			    "Fraude no evitado", [Pérdida estimada por fraude],
+			    "Revisión", [Coste de revisión],
+			    "Falsas alarmas", [Coste de falsas alarmas],
+			    "Si nadie revisara", [Coste sin revisar]
+			)
+		formatString: #,0 \U\S\D
+		displayFolder: 4. Apoyo
+
+	/// PR-AUC de cada semana evaluada.
+	measure 'PR-AUC semanal' =
+			MAX(Semanas[PR-AUC de la semana])
+		formatString: #,0.000
+		displayFolder: 4. Apoyo
+
+	/// Cambio de las puntuaciones respecto a validación. Por debajo de 0,1 se considera estable.
+	measure 'PSI semanal' =
+			MAX(Semanas[PSI de la semana])
+		formatString: #,0.000
+		displayFolder: 4. Apoyo
+
+	/// Precisión si se avisa desde esa probabilidad, sin límite diario.
+	measure 'Precisión según umbral' =
+			AVERAGE(Umbrales[Precisión del umbral])
+		formatString: 0.0%
+		displayFolder: 4. Apoyo
+
+	/// Fraudes detectados si se avisa desde esa probabilidad.
+	measure 'Detección según umbral' =
+			AVERAGE(Umbrales[Detección del umbral])
+		formatString: 0.0%
+		displayFolder: 4. Apoyo
+
+	/// Operaciones con el patrón que son fraude, en todo el periodo con etiquetas.
+	measure 'Fraude según patrón' =
+			MAX(Reglas[Fraude con el patrón])
+		formatString: 0.0%
+		displayFolder: 4. Apoyo
+
+	/// Cuánto sube (positivo) o baja el riesgo ese factor, en log-odds: media de las alertas seleccionadas. Cuenta cuando está entre los cinco principales de la operación.
+	measure 'Peso del factor' =
+			DIVIDE(
+			    VAR Capacidad = [Capacidad diaria]
+			RETURN
+			    CALCULATE(
+			        SUM(Factores[Contribución]),
+			        KEEPFILTERS(
+			            Operaciones[Puesto del día] >= 1 && Operaciones[Puesto del día] <= Capacidad
+			        )
+			    ),
+			    [Alertas]
+			)
+		formatString: 0.00
+		displayFolder: 4. Apoyo
+
+	column 'Operación'
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: transaction_id
+
+	column 'Día de la operación'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: day_number
+
+	column 'Hora'
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: hour_of_day
+
+	column 'Producto'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: product_code
+
+	column 'Clave de tarjeta'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: card_key
+
+	column 'Clave de dispositivo'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: device_key
+
+	column 'Clave de email'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: purchaser_email_domain
+
+	column 'Importe'
+		dataType: double
+		formatString: #,0.00
+		summarizeBy: none
+		sourceColumn: amount
+
+	column 'Tramo de importe'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: amount_band
+		sortByColumn: 'Orden del tramo'
+
+	column 'Orden del tramo'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: amount_order
+
+	column 'Es fraude'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: is_fraud
+
+	column 'Cumple una regla'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: is_suspicious
+
+	column 'Clave de periodo'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: period
+
+	column 'Probabilidad de fraude'
+		dataType: double
+		formatString: 0.0%
+		summarizeBy: none
+		sourceColumn: probability
+
+	column 'Clave de riesgo'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: risk_level
+
+	column 'Puesto del día'
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: daily_rank
+
+	column 'Estado simulado'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: simulated_status
+
+	column 'Principales factores'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: main_reasons
+
+	partition 'Operaciones' = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(
+				        File.Contents(DataFolder & "\operaciones.parquet")
+				    )
+				in
+				    Source
+
+	annotation PBI_ResultType = Table

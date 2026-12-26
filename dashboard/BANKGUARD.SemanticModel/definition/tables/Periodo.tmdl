@@ -1,0 +1,44 @@
+/// Periodos de evaluación del modelo.
+table 'Periodo'
+
+	column 'Clave'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: period
+
+	column 'Orden'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: period_order
+
+	column 'Periodo'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: period_name
+		sortByColumn: 'Orden'
+
+	column 'Uso'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: use
+
+	column 'PR-AUC del periodo'
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: pr_auc
+
+	partition 'Periodo' = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(
+				        File.Contents(DataFolder & "\periodo.parquet")
+				    )
+				in
+				    Source
+
+	annotation PBI_ResultType = Table
