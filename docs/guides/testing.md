@@ -12,7 +12,7 @@
 | API, asistente e interfaz | `tests/unit` | Contratos, límites, errores y uso de herramientas | FASE 8 |
 | Consultas del asistente | `tests/integration` | Cada herramienta devuelve la cifra que calcula Python | FASE 8 |
 | Vigilancia y versiones | `tests/unit` y `tests/integration` | Cada señal, qué puede afirmar y la vuelta atrás | FASE 9 |
-| Presentación | `tests/integration` | Que README, caso de estudio, demo y guion citen las cifras vigentes | FASE 10 |
+| Presentación | `tests/integration` | Que README, caso de estudio, demo y guion citen las cifras vigentes, y que el README diga lo mismo en los dos idiomas | FASE 10 |
 | Despliegue | `tests/unit` y `scripts/check_deployment.py` | Puertos, permisos e imágenes; y que lo desplegado responde | FASE 9 |
 
 ## Reglas
@@ -27,6 +27,8 @@
   sean buenos.
 - `integration` marca los tests que usan un servicio o motor real; `data`, los que necesitan los
   datasets descargados; si no están, se omiten.
+- Un test no puede depender de un archivo sin versionar: en GitHub no existe. La única excepción es
+  `docs/guides/interview.md`, que puede ser privado: sus cifras se comprueban donde esté y, si no, se omite.
 
 ## Tests con PostgreSQL
 

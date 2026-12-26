@@ -1828,7 +1828,7 @@ Dos datasets que no se mezclan con IEEE-CIS ni cambian el modelo final. Las preg
 
 | Material | Para quién |
 |-------------------------------|------------------------------------------------|
-| `README.md` | Quien llega al repositorio |
+| `README.md` y `README.en.md` | Quien llega al repositorio, en español o en inglés |
 | `docs/CASE_STUDY.pdf` | Responsables de contratación y de negocio: dos páginas |
 | `docs/demo/bankguard-demo.mp4` | Quien quiere verlo sin instalarlo |
 | `docs/guides/demo.md` | Quien lo presenta en directo |
@@ -1843,13 +1843,13 @@ El vídeo muestra la interfaz en uso, con los datos y el modelo reales. Se grab�
 
 | Qué se prueba | Cómo |
 |----------------------------------|---------------------------------------------|
-| Que la presentación no exagera | Un test compara las cifras del README, el caso de estudio, la demo, el guion y la Model Card con los resultados |
+| Que la presentación no exagera | Un test compara las cifras del README, en los dos idiomas, el caso de estudio, la demo, el guion y la Model Card con los resultados |
 | Que la demo enseña lo que dice | Las tres operaciones y su probabilidad salen del informe de explicaciones |
 | Que el contraste es correcto | La marca de PaySim se cuenta a mano. En ULB, alterar el segundo día no cambia el modelo |
 | Que ningún comando queda sin acción | Se comparan los comandos ofrecidos con los programados |
 | Que las razones se leen enteras | Se comprueba la descripción del gráfico |
 
-La batería completa tiene 392 tests y todos pasan. La cobertura es del 95 %.
+La batería completa tiene 398 tests y todos pasan. La cobertura es del 95 %.
 
 ## Limitaciones
 

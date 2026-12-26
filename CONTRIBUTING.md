@@ -3,6 +3,7 @@
 ## Idioma y nombres
 
 - Código, docstrings, nombres y mensajes de commit en **inglés**; documentación en **español**.
+- El README está en los dos idiomas. Un cambio en `README.md` se traslada a `README.en.md`.
 - Módulos, funciones y variables en `snake_case`; clases en `PascalCase`; constantes en
   `UPPER_SNAKE_CASE`.
 - Los nombres llevan la unidad cuando hay ambigüedad: `amount_usd`, `window_hours`.

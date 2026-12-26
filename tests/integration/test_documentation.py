@@ -13,6 +13,8 @@ from bankguard.eda.markdown import number, percent
 pytestmark = pytest.mark.integration
 
 REPOSITORY = Path(__file__).resolve().parents[2]
+# The only document that its author may keep out of Git.
+INTERVIEW = "docs/guides/interview.md"
 
 
 def read(path: str) -> str:
@@ -22,6 +24,11 @@ def read(path: str) -> str:
 def findings(name: str) -> dict[str, Any]:
     result: dict[str, Any] = json.loads(read(f"docs/reports/{name}_findings.json"))
     return result
+
+
+def english(text: str) -> str:
+    """Write the figures of a Spanish text as in English."""
+    return text.translate(str.maketrans(",.", ".,")).replace(" %", "%")
 
 
 def chapter(number_: int) -> str:
@@ -167,6 +174,7 @@ def test_the_chapter_of_the_assistant_is_current() -> None:
 def test_links_and_pictures_of_the_documents_exist() -> None:
     documents = [
         REPOSITORY / "README.md",
+        REPOSITORY / "README.en.md",
         REPOSITORY / "dashboard" / "README.md",
         *(REPOSITORY / "docs").rglob("*.md"),
     ]
@@ -218,7 +226,8 @@ def test_the_monitored_model_is_the_published_one() -> None:
     assert findings("monitoring")["model_sha256"] == findings("final")["model_sha256"]
 
 
-def test_the_presentation_quotes_the_current_results() -> None:
+def presentation_quotes() -> dict[str, list[str]]:
+    """Return what each document has to say, with the current figures."""
     final, explained, monitored = findings("final"), findings("explain"), findings("monitoring")
     test, rules, alerts = final["test"], final["rules"], explained["alerts"]
     capacity = {row["capacity"]: row for row in final["capacities"]}
@@ -239,7 +248,7 @@ def test_the_presentation_quotes_the_current_results() -> None:
         f"| **{by_rules}** | {found} |",
         f"| {relative(final, 'rules')} | **{costs[100]}** |",
     ]
-    expected = {
+    return {
         "README.md": [
             *rows,
             f"{number(test['transactions'])} operaciones y {number(test['frauds'])} fraudes",
@@ -248,6 +257,16 @@ def test_the_presentation_quotes_the_current_results() -> None:
             f"El {opaque} del peso",
             f"Se escapa el {missed}",
             unlabelled,
+        ],
+        "README.en.md": [
+            *(english(row) for row in rows),
+            f"{english(number(test['transactions']))} transactions and "
+            f"{english(number(test['frauds']))} fraud cases",
+            f"detects {english(as_many)}",
+            f"PR-AUC is {english(number(test['pr_auc'], 3))}",
+            f"{english(opaque)} of the model's weight",
+            f"{english(missed)} of the fraud cases are missed",
+            english(unlabelled),
         ],
         "docs/CASE_STUDY.md": [
             *(row.replace("**", "") for row in rows),
@@ -264,7 +283,7 @@ def test_the_presentation_quotes_the_current_results() -> None:
             f"con el {missed} de los fraudes",
             f"el {opaque} del peso",
         ],
-        "docs/guides/interview.md": [
+        INTERVIEW: [
             f"encuentra el {found}",
             f"llegar al {by_rules}",
             f"El {opaque} del peso",
@@ -278,14 +297,43 @@ def test_the_presentation_quotes_the_current_results() -> None:
             f"un {predicted}, el fraude real es del {observed}",
         ],
     }
-    wrong = [
-        f"{path}: {text}"
-        for path, texts in expected.items()
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "README.md",
+        "README.en.md",
+        "docs/CASE_STUDY.md",
+        "docs/guides/demo.md",
+        "docs/MODEL_CARD.md",
+        INTERVIEW,
+    ],
+)
+def test_the_presentation_quotes_the_current_results(path: str) -> None:
+    if path == INTERVIEW and not (REPOSITORY / path).exists():
+        pytest.skip("The interview script is not in this copy of the repository")
+    text = " ".join(read(path).replace("\n>", "\n").split())
+
+    assert [quote for quote in presentation_quotes()[path] if quote not in text] == []
+
+
+def test_the_readme_says_the_same_in_both_languages() -> None:
+    texts = [read("README.md"), read("README.en.md")]
+    # Without separators, because 8,8 % and 8.8% are the same figure.
+    figures = [
+        sorted(re.sub("[.,]", "", figure) for figure in re.findall(r"\d[\d.,]*", text))
         for text in texts
-        if text not in " ".join(read(path).replace("\n>", "\n").split())
+    ]
+    links = [
+        sorted(set(re.findall(r"\]\(([^)\s]+)", text)) - {"README.md", "README.en.md"})
+        for text in texts
     ]
 
-    assert wrong == []
+    assert "(README.en.md)" in texts[0].splitlines()[0]
+    assert "(README.md)" in texts[1].splitlines()[0]
+    assert figures[0] == figures[1]
+    assert links[0] == links[1]
 
 
 def test_the_demo_shows_the_published_examples() -> None:

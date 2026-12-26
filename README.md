@@ -1,3 +1,5 @@
+[English](README.en.md) · **Español**
+
 # BANKGUARD AI
 
 [![CI](https://github.com/rubensanle/AI-Banking-Intelligence-Sistema-inteligente-de-detecci-n-de-fraude-y-riesgo-financiero/actions/workflows/ci.yml/badge.svg)](https://github.com/rubensanle/AI-Banking-Intelligence-Sistema-inteligente-de-detecci-n-de-fraude-y-riesgo-financiero/actions/workflows/ci.yml)
