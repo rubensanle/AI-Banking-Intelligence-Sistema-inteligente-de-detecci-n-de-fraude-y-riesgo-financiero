@@ -55,7 +55,7 @@ Cada fase del proyecto tiene un capítulo, que se escribió al terminarla. Con p
 | Información útil para negocio | 7 | Dashboard y diccionario de KPIs |
 | Consultas en lenguaje natural | 8 | Evaluación de respuestas verificables |
 | Sistema reproducible | 9 | Instalación por una tercera persona |
-| Proyecto que se entiende y se defiende | 10 | Demo, caso de estudio y guion |
+| Proyecto que se entiende y se defiende | 10 | Demo y caso de estudio |
 
 ## Objetivos no funcionales
 
@@ -1832,7 +1832,6 @@ Dos datasets que no se mezclan con IEEE-CIS ni cambian el modelo final. Las preg
 | `docs/CASE_STUDY.pdf` | Responsables de contratación y de negocio: dos páginas |
 | `docs/demo/bankguard-demo.mp4` | Quien quiere verlo sin instalarlo |
 | `docs/guides/demo.md` | Quien lo presenta en directo |
-| `docs/guides/interview.md` | Quien lo defiende en una entrevista |
 | `docs/MODEL_CARD.md` | Quien tiene que aprobar o usar el modelo |
 
 ![El simulador de alertas, con 200 revisiones al día](figures/app/simulation.png)
@@ -1843,7 +1842,7 @@ El vídeo muestra la interfaz en uso, con los datos y el modelo reales. Se grab�
 
 | Qué se prueba | Cómo |
 |----------------------------------|---------------------------------------------|
-| Que la presentación no exagera | Un test compara las cifras del README, en los dos idiomas, el caso de estudio, la demo, el guion y la Model Card con los resultados |
+| Que la presentación no exagera | Un test compara las cifras del README, en los dos idiomas, el caso de estudio, la demo y la Model Card con los resultados |
 | Que la demo enseña lo que dice | Las tres operaciones y su probabilidad salen del informe de explicaciones |
 | Que el contraste es correcto | La marca de PaySim se cuenta a mano. En ULB, alterar el segundo día no cambia el modelo |
 | Que ningún comando queda sin acción | Se comparan los comandos ofrecidos con los programados |
